@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* Change the brand colour here — every button, badge and link uses it. */
+@theme {
+  --color-accent: #f26b1d;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-neutral-50 text-neutral-900 antialiased;
+}

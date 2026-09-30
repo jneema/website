@@ -20,12 +20,12 @@ export default async function AdminPage({ searchParams }: Props) {
   const { status, error } = await searchParams;
 
   if (!process.env.ADMIN_PASSWORD) {
-    return <p className="py-16 text-center text-neutral-500">Admin is disabled. Set ADMIN_PASSWORD to enable it.</p>;
+    return <p className="m-auto text-center text-neutral-500">Admin is disabled. Set ADMIN_PASSWORD to enable it.</p>;
   }
 
   if (!(await isAdmin())) {
     return (
-      <form action={login} className="mx-auto flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
+      <form action={login} className="m-auto flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
         <h1 className="text-xl font-bold">Admin sign in</h1>
         <label className="flex flex-col gap-1.5 text-sm font-medium">
           Username

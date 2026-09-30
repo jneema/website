@@ -9,7 +9,7 @@ import {
   IoPhonePortraitOutline,
   IoRefresh,
 } from "react-icons/io5";
-import { retryPayment } from "@/app/checkout/actions";
+import { retryPayment } from "@/app/(shop)/checkout/actions";
 import { formatPrice } from "@/lib/data";
 import type { OrderStatus } from "@/lib/order-status";
 

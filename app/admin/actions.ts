@@ -3,11 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { checkPassword, COOKIE, isAdmin, sessionToken } from "@/lib/admin";
+import { checkCredentials, COOKIE, isAdmin, sessionToken } from "@/lib/admin";
 import { setStatus, statuses, type OrderStatus } from "@/lib/orders";
 
 export async function login(form: FormData) {
-  if (!checkPassword(String(form.get("password") ?? ""))) redirect("/admin?error=1");
+  if (!checkCredentials(String(form.get("username") ?? "").trim(), String(form.get("password") ?? ""))) redirect("/admin?error=1");
   (await cookies()).set(COOKIE, sessionToken(), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

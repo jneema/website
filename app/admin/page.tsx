@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IoCallOutline, IoLocationOutline, IoLogOutOutline, IoLogoWhatsapp } from "react-icons/io5";
-import { Field } from "@/components/Field";
 import { formatPrice } from "@/lib/data";
 import { getZone } from "@/lib/delivery";
 import { isAdmin } from "@/lib/admin";
@@ -12,6 +11,8 @@ import { displayPhone } from "@/lib/validation";
 import { login, logout, updateStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Orders", robots: { index: false } };
+
+const input = "rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm font-normal outline-none focus:border-neutral-900 focus:ring-4 focus:ring-neutral-900/10";
 
 type Props = { searchParams: Promise<{ status?: string; error?: string }> };
 
@@ -26,9 +27,18 @@ export default async function AdminPage({ searchParams }: Props) {
     return (
       <form action={login} className="mx-auto flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-neutral-200 bg-white p-6">
         <h1 className="text-xl font-bold">Admin sign in</h1>
-        <Field label="Password" name="password" type="password" autoComplete="current-password" required autoFocus />
-        {error && <p role="alert" className="text-sm text-red-600">Wrong password.</p>}
-        <button className="rounded-xl bg-neutral-900 py-3 font-semibold text-white">Sign in</button>
+        <label className="flex flex-col gap-1.5 text-sm font-medium">
+          Username
+          <input name="username" autoComplete="username" required autoFocus className={input} />
+        </label>
+        <div className="flex flex-col gap-1.5">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Password
+            <input name="password" type="password" autoComplete="current-password" required aria-invalid={!!error} className={input} />
+          </label>
+          {error && <p role="alert" className="text-xs text-red-600">Wrong username or password.</p>}
+        </div>
+        <button className="mt-1 rounded-xl bg-neutral-900 py-3 font-semibold text-white">Sign in</button>
       </form>
     );
   }

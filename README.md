@@ -12,7 +12,7 @@ npm run dev
 
 With `MPESA_ENV=mock` no real payment happens; every order is marked paid a few seconds after checkout. Orders are stored in an embedded database in `.data/`, so no database setup is needed. Delete that folder to start fresh.
 
-Admin: http://localhost:3000/admin (password = `ADMIN_PASSWORD`).
+Admin: http://localhost:3000/admin (sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`).
 
 ## Where things live
 
@@ -34,7 +34,7 @@ Admin: http://localhost:3000/admin (password = `ADMIN_PASSWORD`).
    - Then set `MPESA_ENV=production`, your consumer key and secret, `MPESA_SHORTCODE` and `MPESA_PASSKEY`.
    - For a till number, also set `MPESA_TRANSACTION_TYPE=CustomerBuyGoodsOnline` and `MPESA_PARTY_B=<till>`.
 3. **Callback:** set `MPESA_CALLBACK_URL=https://<your-domain>/api/mpesa/callback` and a long random `MPESA_CALLBACK_SECRET`. If a callback is missed, the order page also checks the payment status with Safaricom directly.
-4. **Admin and site:** set `ADMIN_PASSWORD` and `SITE_URL`.
+4. **Admin and site:** set `ADMIN_USERNAME`, `ADMIN_PASSWORD` and `SITE_URL`.
 5. **Deploy:** Vercel works out of the box. Add the environment variables in the project settings.
 
 ## Order flow

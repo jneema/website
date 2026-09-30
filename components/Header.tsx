@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IoCallOutline, IoCarOutline, IoPricetagOutline } from "react-icons/io5";
+import { IoCallOutline, IoCarOutline, IoPricetagOutline, IoBagCheckOutline } from "react-icons/io5";
 import { CartLink } from "./CartLink";
 import { CategoryIcon } from "./CategoryIcon";
 import { Logo } from "./Logo";
@@ -13,7 +13,7 @@ export function Header() {
         <div className="mx-auto flex max-w-7xl items-center justify-center gap-6 px-4 py-2 sm:justify-between">
           <p className="flex items-center gap-2">
             <IoCarOutline className="h-4 w-4 text-accent" aria-hidden />
-            Free delivery on orders over {formatPrice(store.freeDeliveryOver)}
+            Free delivery in Nairobi on orders over {formatPrice(store.freeDeliveryOver)}
           </p>
           <a href={`tel:${store.phone.replace(/\s/g, "")}`} className="hidden items-center gap-2 hover:text-white sm:flex">
             <IoCallOutline className="h-4 w-4" aria-hidden />
@@ -27,6 +27,10 @@ export function Header() {
           <Logo />
           <SearchBox className="hidden flex-1 md:block md:max-w-xl" />
           <div className="ml-auto flex items-center gap-1">
+            <Link href="/orders" aria-label="My orders" className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100">
+              <IoBagCheckOutline className="h-6 w-6" aria-hidden />
+              <span className="hidden sm:inline">Orders</span>
+            </Link>
             <CartLink />
           </div>
         </div>

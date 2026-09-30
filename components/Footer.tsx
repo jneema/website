@@ -12,7 +12,14 @@ import {
 import { Logo } from "./Logo";
 import { categories, store } from "@/lib/data";
 
-const help = ["Delivery information", "Returns & refunds", "Payment options", "Track your order", "FAQs"];
+const help = [
+  { label: "My orders", href: "/orders" },
+  { label: "Track your order", href: "/track" },
+  { label: "Delivery information", href: "/delivery" },
+  { label: "Returns & refunds", href: "/help/returns" },
+  { label: "Paying with M-Pesa", href: "/help/payment" },
+  { label: "FAQs", href: "/help/faq" },
+];
 const socials = [
   { icon: IoLogoInstagram, label: "Instagram", href: "#" },
   { icon: IoLogoFacebook, label: "Facebook", href: "#" },
@@ -44,7 +51,9 @@ export function Footer() {
 
         <FooterColumn title="Help">
           {help.map((h) => (
-            <li key={h}><span className="cursor-default">{h}</span></li>
+            <li key={h.label}>
+              <Link href={h.href} className="hover:text-white">{h.label}</Link>
+            </li>
           ))}
         </FooterColumn>
 
@@ -59,10 +68,10 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs sm:flex-row">
           <p>© {new Date().getFullYear()} {store.name}. All rights reserved.</p>
-          <div className="flex gap-2">
-            {["M-PESA", "VISA", "Mastercard", "Cash on delivery"].map((p) => (
-              <span key={p} className="rounded border border-white/15 px-2 py-1 font-medium text-neutral-300">{p}</span>
-            ))}
+          <div className="flex items-center gap-4">
+            <Link href="/help/privacy" className="hover:text-white">Privacy</Link>
+            <Link href="/help/terms" className="hover:text-white">Terms</Link>
+            <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 font-bold tracking-wide text-emerald-400">M-PESA</span>
           </div>
         </div>
       </div>

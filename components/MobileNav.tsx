@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IoCartOutline, IoGridOutline, IoHomeOutline, IoPricetagOutline } from "react-icons/io5";
+import { IoCartOutline, IoGridOutline, IoHomeOutline, IoPricetagOutline, IoBagCheckOutline } from "react-icons/io5";
 import { useCart } from "./CartProvider";
 
 const links = [
   { href: "/", label: "Home", icon: IoHomeOutline },
   { href: "/category/all", label: "Shop", icon: IoGridOutline },
   { href: "/category/sale", label: "Deals", icon: IoPricetagOutline },
+  { href: "/orders", label: "Orders", icon: IoBagCheckOutline },
   { href: "/cart", label: "Cart", icon: IoCartOutline },
 ];
 
@@ -22,7 +23,7 @@ export function MobileNav() {
       aria-label="Primary"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="grid grid-cols-4">
+      <ul className="grid grid-cols-5">
         {links.map(({ href, label, icon: Icon }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (

@@ -9,8 +9,7 @@ export const store = {
   whatsapp: "254700000000",
   location: "Nairobi, Kenya",
   hours: "Mon–Sat, 8am–7pm",
-  freeDeliveryOver: 5000,
-  deliveryFee: 300,
+  freeDeliveryOver: 5000, // default; zones in lib/delivery.ts can override
 };
 
 export type Category = { slug: string; name: string };

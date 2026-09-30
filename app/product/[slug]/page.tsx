@@ -7,6 +7,7 @@ import { discount, Price } from "@/components/Price";
 import { ProductGrid } from "@/components/ProductGrid";
 import { ProductImage } from "@/components/ProductImage";
 import { byCategory, formatPrice, getCategory, getProduct, products, store } from "@/lib/data";
+import { minFee, regions } from "@/lib/delivery";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -28,8 +29,8 @@ export default async function ProductPage({ params }: Props) {
   const category = getCategory(product.category)!;
   const related = byCategory(product.category).filter((p) => p.slug !== slug);
   const perks = [
-    { icon: IoCarOutline, title: "Delivery in 1–3 days", text: `Free on orders over ${formatPrice(store.freeDeliveryOver)}` },
-    { icon: IoCardOutline, title: "Flexible payment", text: "M-Pesa, card or cash on delivery" },
+    { icon: IoCarOutline, title: `Delivery across ${regions.join(", ")}`, text: `From ${formatPrice(minFee)} · free over ${formatPrice(store.freeDeliveryOver)}` },
+    { icon: IoCardOutline, title: "Pay with M-Pesa", text: "Instant prompt on your phone" },
     { icon: IoRefreshOutline, title: "7-day returns", text: "Changed your mind? Send it back" },
     { icon: IoShieldCheckmarkOutline, title: "Genuine products", text: "Sourced from trusted suppliers" },
   ];

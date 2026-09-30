@@ -1,9 +1,10 @@
 import { IoCardOutline, IoCarOutline, IoChatbubbleEllipsesOutline, IoRefreshOutline } from "react-icons/io5";
 import { formatPrice, store } from "@/lib/data";
+import { regions } from "@/lib/delivery";
 
 const items = [
-  { icon: IoCarOutline, title: "Fast delivery", text: `Free over ${formatPrice(store.freeDeliveryOver)}` },
-  { icon: IoCardOutline, title: "Secure payment", text: "M-Pesa, card or on delivery" },
+  { icon: IoCarOutline, title: `Same-day in ${regions[0]}`, text: `Free over ${formatPrice(store.freeDeliveryOver)}` },
+  { icon: IoCardOutline, title: "Pay with M-Pesa", text: "Secure STK push checkout" },
   { icon: IoRefreshOutline, title: "Easy returns", text: "7-day hassle-free returns" },
   { icon: IoChatbubbleEllipsesOutline, title: "Real support", text: store.hours },
 ];

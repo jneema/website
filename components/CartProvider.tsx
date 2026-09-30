@@ -9,19 +9,32 @@ type Cart = {
   count: number;
   add: (slug: string, variant?: string) => void;
   setQty: (slug: string, variant: string | undefined, qty: number) => void;
+  zoneId?: string;
+  setZone: (id: string) => void;
+  clear: () => void;
 };
 
 const CartContext = createContext<Cart | null>(null);
 const KEY = "cart";
+const ZONE_KEY = "delivery-zone";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [zoneId, setZoneId] = useState<string>();
 
   useEffect(() => {
     try {
       setItems(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
+      setZoneId(localStorage.getItem(ZONE_KEY) ?? undefined);
     } catch {}
   }, []);
+
+  const setZone = (id: string) => {
+    setZoneId(id);
+    try {
+      localStorage.setItem(ZONE_KEY, id);
+    } catch {}
+  };
 
   const save = (next: CartItem[]) => {
     setItems(next);
@@ -46,10 +59,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     else save([...items, { slug, variant, qty: 1 }]);
   };
 
+  const clear = () => save([]);
+
   const count = items.reduce((n, i) => n + i.qty, 0);
 
   return (
-    <CartContext.Provider value={{ items, count, add, setQty }}>{children}</CartContext.Provider>
+    <CartContext.Provider value={{ items, count, add, setQty, zoneId, setZone, clear }}>{children}</CartContext.Provider>
   );
 }
 

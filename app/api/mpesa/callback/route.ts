@@ -1,0 +1,49 @@
+import { timingSafeEqual } from "node:crypto";
+import type { NextRequest } from "next/server";
+import { reasonFor } from "@/lib/mpesa";
+import { getByCheckoutId, markFailed, markPaid } from "@/lib/orders";
+
+type Callback = {
+  Body?: {
+    stkCallback?: {
+      CheckoutRequestID: string;
+      ResultCode: number;
+      ResultDesc: string;
+      CallbackMetadata?: { Item: { Name: string; Value?: string | number }[] };
+    };
+  };
+};
+
+const ack = () => Response.json({ ResultCode: 0, ResultDesc: "Accepted" });
+
+function validSecret(given: string | null) {
+  const secret = process.env.MPESA_CALLBACK_SECRET;
+  if (!secret || !given || given.length !== secret.length) return false;
+  return timingSafeEqual(Buffer.from(given), Buffer.from(secret));
+}
+
+// Safaricom posts the STK result here (MPESA_CALLBACK_URL?secret=MPESA_CALLBACK_SECRET).
+export async function POST(req: NextRequest) {
+  if (!validSecret(req.nextUrl.searchParams.get("secret"))) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const cb = ((await req.json().catch(() => null)) as Callback | null)?.Body?.stkCallback;
+  if (!cb?.CheckoutRequestID) return Response.json({ error: "Bad request" }, { status: 400 });
+
+  const order = await getByCheckoutId(cb.CheckoutRequestID);
+  if (!order) return ack();
+
+  if (cb.ResultCode === 0) {
+    const meta = Object.fromEntries((cb.CallbackMetadata?.Item ?? []).map((i) => [i.Name, i.Value]));
+    if (Number(meta.Amount) >= order.total) {
+      await markPaid(cb.CheckoutRequestID, meta.MpesaReceiptNumber ? String(meta.MpesaReceiptNumber) : null);
+    } else {
+      console.error("M-Pesa amount mismatch", order.id, meta.Amount, order.total);
+      await markFailed(cb.CheckoutRequestID, "Payment amount didn't match. Please contact us.");
+    }
+  } else {
+    await markFailed(cb.CheckoutRequestID, reasonFor(cb.ResultCode, cb.ResultDesc));
+  }
+  return ack();
+}

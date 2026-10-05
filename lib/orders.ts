@@ -39,7 +39,7 @@ const orderId = () => "SC" + Array.from(randomBytes(8), (b) => ALPHABET[b % ALPH
 export async function createOrder(o: NewOrder) {
   const [order] = await query<Order>(
     `insert into orders (id, access_key, name, phone, email, zone_id, address, notes, items, subtotal, delivery_fee, total)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) returning *`,
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9::text::jsonb, $10, $11, $12) returning *`,
     [orderId(), randomBytes(16).toString("hex"), o.name, o.phone, o.email, o.zone_id, o.address, o.notes, JSON.stringify(o.items), o.subtotal, o.delivery_fee, o.total],
   );
   return order;

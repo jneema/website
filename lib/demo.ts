@@ -137,7 +137,7 @@ export async function loadDemoData() {
       await query(
         `insert into orders (id, access_key, created_at, name, phone, email, zone_id, address, notes, items, subtotal, delivery_fee, total,
            status, checkout_request_id, payment_attempts, payment_error, mpesa_receipt, paid_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::text::jsonb, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
         [
           "SC" + code(8),
           TAG + randomBytes(12).toString("hex"),

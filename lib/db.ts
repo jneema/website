@@ -55,6 +55,10 @@ const SCHEMA = [
     created_at timestamptz not null default now()
   )`,
   `create table if not exists meta (key text primary key, value text)`,
+  // Repair JSON saved as a quoted string by early deploys on hosted Postgres (double-encoded). No-op once fixed.
+  `update products set variants = (variants #>> '{}')::jsonb where jsonb_typeof(variants) = 'string'`,
+  `update products set tags = (tags #>> '{}')::jsonb where jsonb_typeof(tags) = 'string'`,
+  `update orders set items = (items #>> '{}')::jsonb where jsonb_typeof(items) = 'string'`,
 ];
 
 // Insert the starter catalogue once. Tracked in meta so deleting every product
@@ -65,7 +69,7 @@ async function seed(run: Query) {
   for (const [i, p] of seedProducts.entries()) {
     await run(
       `insert into products (slug, name, price, old_price, category, image, variants, stock, tags, position)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict do nothing`,
+       values ($1, $2, $3, $4, $5, $6, $7::text::jsonb, $8, $9::text::jsonb, $10) on conflict do nothing`,
       [p.slug, p.name, p.price, p.oldPrice ?? null, p.category, p.image ?? null, p.variants ? JSON.stringify(p.variants) : null, p.stock, p.tags ? JSON.stringify(p.tags) : null, i],
     );
   }

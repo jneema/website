@@ -65,7 +65,7 @@ export type ProductInput = Omit<Product, "slug"> & { active: boolean };
 export async function createProduct(slug: string, p: ProductInput) {
   const rows = await query(
     `insert into products (slug, name, description, price, old_price, category, image, variants, stock, tags, active)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) on conflict do nothing returning slug`,
+     values ($1, $2, $3, $4, $5, $6, $7, $8::text::jsonb, $9, $10::text::jsonb, $11) on conflict do nothing returning slug`,
     [slug, ...fields(p)],
   );
   return rows.length > 0;
@@ -74,7 +74,7 @@ export async function createProduct(slug: string, p: ProductInput) {
 export async function updateProduct(slug: string, p: ProductInput) {
   await query(
     `update products set name = $2, description = $3, price = $4, old_price = $5, category = $6, image = $7,
-       variants = $8, stock = $9, tags = $10, active = $11, updated_at = now() where slug = $1`,
+       variants = $8::text::jsonb, stock = $9, tags = $10::text::jsonb, active = $11, updated_at = now() where slug = $1`,
     [slug, ...fields(p)],
   );
 }

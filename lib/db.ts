@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import postgres from "postgres";
+import { seedProducts } from "./seed";
 
 // One tiny query() over Postgres. Uses DATABASE_URL (Neon, Supabase, Railway…)
 // when set; otherwise an embedded Postgres (PGlite) stored in .data/ for local dev.
@@ -31,7 +32,45 @@ const SCHEMA = [
   )`,
   `create index if not exists orders_status_idx on orders (status, created_at desc)`,
   `create index if not exists orders_phone_idx on orders (phone, created_at desc)`,
+  `create table if not exists products (
+    slug text primary key,
+    name text not null,
+    description text,
+    price integer not null,
+    old_price integer,
+    category text not null,
+    image text,
+    variants jsonb,
+    stock integer not null default 0,
+    tags jsonb,
+    active boolean not null default true,
+    position integer not null default 0,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+  )`,
+  `create table if not exists images (
+    id text primary key,
+    content_type text not null,
+    data bytea not null,
+    created_at timestamptz not null default now()
+  )`,
+  `create table if not exists meta (key text primary key, value text)`,
 ];
+
+// Insert the starter catalogue once. Tracked in meta so deleting every product
+// in admin doesn't bring them back on the next restart.
+async function seed(run: Query) {
+  const [done] = await run(`select 1 from meta where key = 'seeded'`);
+  if (done) return;
+  for (const [i, p] of seedProducts.entries()) {
+    await run(
+      `insert into products (slug, name, price, old_price, category, image, variants, stock, tags, position)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict do nothing`,
+      [p.slug, p.name, p.price, p.oldPrice ?? null, p.category, p.image ?? null, p.variants ? JSON.stringify(p.variants) : null, p.stock, p.tags ? JSON.stringify(p.tags) : null, i],
+    );
+  }
+  await run(`insert into meta (key, value) values ('seeded', now()::text)`);
+}
 
 async function connect(): Promise<Query> {
   let run: Query;
@@ -45,6 +84,7 @@ async function connect(): Promise<Query> {
     run = async (text, params) => (await db.query(text, params)).rows as never;
   }
   for (const statement of SCHEMA) await run(statement);
+  await seed(run);
   return run;
 }
 

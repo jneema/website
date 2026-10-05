@@ -3,35 +3,33 @@ import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { ProductGrid } from "@/components/ProductGrid";
 import { SortBar, sortProducts } from "@/components/SortBar";
-import { byCategory, categories, getCategory, products } from "@/lib/data";
+import { byCategory, getProducts, onSale } from "@/lib/catalog";
+import { getCategory, type Product } from "@/lib/data";
 
 // Virtual collections that aren't real categories.
-const collections: Record<string, { name: string; list: () => typeof products }> = {
-  all: { name: "All Products", list: () => products },
-  sale: { name: "Deals & Offers", list: () => products.filter((p) => p.oldPrice) },
+const collections: Record<string, { name: string; list: () => Promise<Product[]> }> = {
+  all: { name: "All Products", list: () => getProducts() },
+  sale: { name: "Deals & Offers", list: onSale },
 };
 
-const resolve = (slug: string) => {
-  const collection = collections[slug];
-  if (collection) return { name: collection.name, list: collection.list() };
-  const category = getCategory(slug);
-  return category && { name: category.name, list: byCategory(slug) };
-};
+const title = (slug: string) => collections[slug]?.name ?? getCategory(slug)?.name;
+
+async function resolve(slug: string) {
+  const name = title(slug);
+  if (!name) return;
+  return { name, list: await (collections[slug]?.list() ?? byCategory(slug)) };
+}
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ sort?: string }> };
 
-export function generateStaticParams() {
-  return [...Object.keys(collections), ...categories.map((c) => c.slug)].map((slug) => ({ slug }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: resolve((await params).slug)?.name };
+  return { title: title((await params).slug) };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const { sort } = await searchParams;
-  const page = resolve(slug);
+  const page = await resolve(slug);
   if (!page) notFound();
 
   return (

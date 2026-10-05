@@ -49,6 +49,9 @@ export function ProductImage({ product, sizes, priority, className = "", size = 
       fill
       sizes={sizes}
       priority={priority}
+      // Uploads (/api/images/…) and picsum go through the optimizer; other pasted
+      // URLs are shown as-is, since next.config only allows known hosts.
+      unoptimized={!src.startsWith("/") && !src.startsWith("https://picsum.photos/")}
       onError={() => setFailed(src)}
       className={`object-cover ${className}`}
     />

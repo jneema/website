@@ -1,7 +1,7 @@
 "use server";
 
 import type { CartItem } from "@/components/CartProvider";
-import { getProduct } from "@/lib/data";
+import { getProduct } from "@/lib/catalog";
 import { deliveryFee, getZone } from "@/lib/delivery";
 import { stkPush } from "@/lib/mpesa";
 import { normalizePhone, rules } from "@/lib/validation";
@@ -50,7 +50,7 @@ export async function placeOrder(_: CheckoutState, form: FormData): Promise<Chec
   }
   const items: OrderItem[] = [];
   for (const i of Array.isArray(cart) ? cart : []) {
-    const p = getProduct(String(i.slug));
+    const p = await getProduct(String(i.slug));
     const qty = Math.floor(Number(i.qty));
     if (!p || p.stock === 0) return { error: `${p?.name ?? "An item"} is no longer available. Please update your cart.`, values };
     if (p.variants && !p.variants.includes(String(i.variant))) return { error: `Choose an option for ${p.name}.`, values };

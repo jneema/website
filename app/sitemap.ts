@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
-import { categories, products } from "@/lib/data";
+import { getProducts } from "@/lib/catalog";
+import { categories } from "@/lib/data";
 import { helpPages } from "@/lib/pages";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const products = await getProducts();
   const site = process.env.SITE_URL ?? "http://localhost:3000";
   const paths = [
     "/",

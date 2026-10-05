@@ -1,14 +1,16 @@
 "use client";
 
 import { useCart } from "./CartProvider";
-import { getProduct, store } from "@/lib/data";
+import { useCatalog } from "./CatalogProvider";
+import { store } from "@/lib/data";
 import { deliveryFee, freeThreshold, getZone } from "@/lib/delivery";
 
 // Display totals for cart + checkout. The server recalculates everything on order.
 export function useCartTotals() {
   const { items, zoneId } = useCart();
+  const catalog = useCatalog();
   const lines = items.flatMap((i) => {
-    const product = getProduct(i.slug);
+    const product = catalog.find((p) => p.slug === i.slug);
     return product ? [{ ...i, product }] : [];
   });
   const subtotal = lines.reduce((sum, l) => sum + l.product.price * l.qty, 0);

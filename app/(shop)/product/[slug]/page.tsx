@@ -6,28 +6,25 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { discount, Price } from "@/components/Price";
 import { ProductGrid } from "@/components/ProductGrid";
 import { ProductImage } from "@/components/ProductImage";
-import { byCategory, formatPrice, getCategory, getProduct, products, store } from "@/lib/data";
+import { byCategory, getProduct } from "@/lib/catalog";
+import { formatPrice, getCategory, store } from "@/lib/data";
 import { minFee, regions } from "@/lib/delivery";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = getProduct((await params).slug);
+  const product = await getProduct((await params).slug);
   if (!product) return {};
   return { title: product.name, openGraph: product.image ? { images: [product.image] } : undefined };
 }
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProduct(slug);
   if (!product) notFound();
 
-  const category = getCategory(product.category)!;
-  const related = byCategory(product.category).filter((p) => p.slug !== slug);
+  const category = getCategory(product.category) ?? { slug: "all", name: "All Products" };
+  const related = (await byCategory(product.category)).filter((p) => p.slug !== slug);
   const perks = [
     { icon: IoCarOutline, title: `Delivery across ${regions.join(", ")}`, text: `From ${formatPrice(minFee)} · free over ${formatPrice(store.freeDeliveryOver)}` },
     { icon: IoCardOutline, title: "Pay with M-Pesa", text: "Instant prompt on your phone" },
@@ -56,6 +53,8 @@ export default async function ProductPage({ params }: Props) {
               {product.stock === 0 ? "Currently out of stock" : product.stock <= 5 ? `Hurry — only ${product.stock} left` : "In stock, ready to ship"}
             </p>
           </div>
+
+          {product.description && <p className="whitespace-pre-line leading-relaxed text-neutral-600">{product.description}</p>}
 
           <div className="border-y border-neutral-200 py-6">
             <AddToCart product={product} large />

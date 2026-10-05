@@ -87,6 +87,7 @@ export default function CheckoutPage() {
               placeholder="Estate, street, house/apartment no., landmark"
               defaultValue={val.address}
               error={f.address}
+              multiline="wrap"
               required
             />
             <Field label="Delivery notes (optional)" name="notes" rule="notes" maxLength={limits.notes} placeholder="Gate code, best time to call…" defaultValue={val.notes} multiline />

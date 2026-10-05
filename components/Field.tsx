@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { IoAlertCircle, IoCheckmarkCircle } from "react-icons/io5";
 import { displayPhone, normalizePhone, rules, type Rule } from "@/lib/validation";
+import { GrowTextarea } from "./GrowTextarea";
 
 type Props = React.InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -10,7 +11,8 @@ type Props = React.InputHTMLAttributes<HTMLInputElement> & {
   rule?: Rule;
   error?: string; // from the server; shown until the user edits the field
   hint?: string;
-  multiline?: boolean;
+  /** true: a growing notes box. "wrap": looks like one line, wraps and grows for long values. */
+  multiline?: boolean | "wrap";
 };
 
 // Labelled input with inline validation: errors appear once a field is left (or
@@ -82,7 +84,14 @@ export function Field({ label, name, rule, error, hint, multiline, required, cla
       </label>
       <div className="relative">
         {multiline ? (
-          <textarea rows={2} placeholder={props.placeholder} defaultValue={props.defaultValue} maxLength={props.maxLength} {...handlers} />
+          <GrowTextarea
+            singleLine={multiline === "wrap"}
+            placeholder={props.placeholder}
+            defaultValue={props.defaultValue}
+            maxLength={props.maxLength}
+            autoComplete={props.autoComplete}
+            {...handlers}
+          />
         ) : (
           <input {...props} {...handlers} />
         )}

@@ -29,7 +29,11 @@ async function accessToken() {
     headers: { Authorization: `Basic ${Buffer.from(`${key}:${secret}`).toString("base64")}` },
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`M-Pesa auth failed (${res.status})`);
+  if (!res.ok) {
+    // Usually a wrong/empty MPESA_CONSUMER_KEY/SECRET, or sandbox keys against production (or vice versa).
+    const detail = await res.text().catch(() => "");
+    throw new Error(`M-Pesa auth failed (${res.status}, MPESA_ENV=${env}${key ? "" : ", MPESA_CONSUMER_KEY is empty"}): ${detail.slice(0, 200)}`);
+  }
   const data = (await res.json()) as { access_token: string; expires_in: string };
   token = { value: data.access_token, expires: Date.now() + (Number(data.expires_in) - 60) * 1000 };
   return token.value;
@@ -39,7 +43,8 @@ function password() {
   const { shortcode, passkey } = cfg();
   // YYYYMMDDHHmmss in Nairobi time.
   const timestamp = new Date(Date.now() + 3 * 3600_000).toISOString().replace(/\D/g, "").slice(0, 14);
-  return { timestamp, password: Buffer.from(shortcode + passkey + timestamp).toString("base64") };
+  // Field names as Daraja expects them, so callers can spread this into the request body.
+  return { Timestamp: timestamp, Password: Buffer.from(shortcode + passkey + timestamp).toString("base64") };
 }
 
 async function post<T>(path: string, body: object): Promise<T> {
@@ -91,11 +96,11 @@ export const reasonFor = (code: string | number, fallback: string) => reasons[St
 export async function stkQuery(checkoutRequestId: string): Promise<PaymentResult> {
   if (isMock) return { state: "paid" };
 
-  const data = await post<{ ResultCode?: string; ResultDesc?: string; errorCode?: string }>(
+  const data = await post<{ ResultCode?: string | number; ResultDesc?: string; errorCode?: string }>(
     "/mpesa/stkpushquery/v1/query",
     { BusinessShortCode: cfg().shortcode, ...password(), CheckoutRequestID: checkoutRequestId },
   );
   if (data.ResultCode === undefined) return { state: "pending" }; // still processing
-  if (data.ResultCode === "0") return { state: "paid" };
+  if (String(data.ResultCode) === "0") return { state: "paid" };
   return { state: "failed", reason: reasonFor(data.ResultCode, data.ResultDesc ?? "Payment failed.") };
 }

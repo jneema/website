@@ -8,6 +8,7 @@ import { toggleActive, updateStock } from "../../actions";
 import { ActiveFilters, link, tdClass, Th, theadClass, type Params } from "../../_components/table";
 import { ConfirmAction } from "../../_components/Dialog";
 import { buttonClass, Card, Empty, Notice, PageHeader, SearchForm } from "../../_components/ui";
+import { badge, tone } from "@/lib/badge";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -116,7 +117,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                           <Link href={`/admin/products/${p.slug}`} className="font-medium hover:underline">{p.name}</Link>
                           <p className="text-xs text-neutral-500">
                             {p.variants ? `${p.variants.length} options` : "No options"}
-                            {p.tags?.map((t) => <span key={t} className="ml-1.5 rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600">{t.replace("-", " ")}</span>)}
+                            {p.tags?.map((t) => <span key={t} className={`ml-1.5 ${badge} ${tone.neutral}`}>{t.replace("-", " ")}</span>)}
                           </p>
                         </div>
                       </div>
@@ -153,7 +154,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                           action={toggleActive}
                           fields={{ slug: p.slug, active: "false" }}
                           label={`${p.name} is in store. Hide it`}
-                          className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                          className={`${badge} ${tone.green} transition hover:bg-emerald-100`}
                           confirm={{
                             kind: "hide",
                             title: `Hide “${p.name}” from the store?`,
@@ -170,7 +171,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                           <input type="hidden" name="active" value="true" />
                           <button
                             aria-label={`${p.name} is hidden. Show it in the store`}
-                            className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600 transition hover:bg-neutral-200"
+                            className={`${badge} ${tone.neutral} transition hover:bg-neutral-100`}
                           >
                             <IoEyeOffOutline className="h-3.5 w-3.5" aria-hidden /> Hidden
                           </button>

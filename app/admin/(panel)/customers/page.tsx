@@ -7,6 +7,7 @@ import { displayPhone } from "@/lib/validation";
 import { fmtDate, timeAgo } from "../../_components/format";
 import { ActiveFilters, link, tdClass, Th, theadClass, type Params } from "../../_components/table";
 import { Card, Empty, PageHeader, SearchForm } from "../../_components/ui";
+import { badge, tone } from "@/lib/badge";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -85,7 +86,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                     </td>
                     <td className={`${tdClass} tabular-nums`}>
                       <Link href={`/admin/orders?status=all&q=${c.phone.slice(3)}`} className="hover:underline">{c.orders}</Link>
-                      {c.orders > 1 && <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">Repeat</span>}
+                      {c.orders > 1 && <span className={`ml-2 ${badge} ${tone.green}`}>Repeat</span>}
                     </td>
                     <td className={`${tdClass} text-right font-semibold tabular-nums`}>{formatPrice(c.spent)}</td>
                     <td className={`${tdClass} text-neutral-600`}>{timeAgo(c.last_order)}</td>

@@ -10,6 +10,7 @@ import { displayPhone } from "@/lib/validation";
 import { OrderStatusForm } from "../../../_components/OrderStatusForm";
 import { fmtDateTime } from "../../../_components/format";
 import { Card } from "../../../_components/ui";
+import { badge } from "@/lib/badge";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -34,7 +35,7 @@ export default async function OrderPage({ params }: Props) {
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-mono text-2xl font-bold">{order.id}</h1>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusBadge[order.status]}`}>{statusLabel[order.status]}</span>
+          <span className={`${badge} ${statusBadge[order.status]}`}>{statusLabel[order.status]}</span>
         </div>
         <p className="-mt-2 text-sm text-neutral-500">Placed {fmtDateTime(order.created_at)}</p>
       </div>

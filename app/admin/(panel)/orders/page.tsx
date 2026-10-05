@@ -12,6 +12,7 @@ import { fmtDateTime, itemCount } from "../../_components/format";
 import { statusConfirm } from "../../_components/statusConfirm";
 import { ActiveFilters, link, tdClass, Th, theadClass, type Params } from "../../_components/table";
 import { buttonClass, Card, Empty, PageHeader, SearchForm } from "../../_components/ui";
+import { badge } from "@/lib/badge";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -125,7 +126,7 @@ export default async function OrdersPage({ searchParams }: Props) {
                         <p className="text-xs text-neutral-500">{itemCount(o.items)} {itemCount(o.items) === 1 ? "item" : "items"}</p>
                       </td>
                       <td className={tdClass}>
-                        <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${statusBadge[o.status]}`}>{statusLabel[o.status]}</span>
+                        <span className={`${badge} ${statusBadge[o.status]}`}>{statusLabel[o.status]}</span>
                       </td>
                       <td className={`${tdClass} w-px`}>
                         <div className="flex items-center gap-1">

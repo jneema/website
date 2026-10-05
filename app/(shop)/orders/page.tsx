@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { formatPrice } from "@/lib/data";
 import { forgetOrder, loadOrders, type SavedOrder } from "@/lib/my-orders";
 import { statusBadge, statusLabel, type OrderStatus } from "@/lib/order-status";
+import { badge } from "@/lib/badge";
 
 export default function MyOrdersPage() {
   const [orders, setOrders] = useState<SavedOrder[]>();
@@ -65,7 +66,7 @@ export default function MyOrdersPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono font-semibold">{o.id}</span>
                       {s ? (
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusBadge[s]}`}>{statusLabel[s]}</span>
+                        <span className={`${badge} ${statusBadge[s]}`}>{statusLabel[s]}</span>
                       ) : (
                         <span className="h-5 w-20 animate-pulse rounded-full bg-neutral-100" />
                       )}

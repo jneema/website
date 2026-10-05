@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { IoLocationOutline, IoLogoWhatsapp, IoTimeOutline } from "react-icons/io5";
 import { PageHeader } from "@/components/PageHeader";
 import { formatPrice, store } from "@/lib/data";
-import { freeThreshold, regions, zones } from "@/lib/delivery";
+import { feeLabel, freeThreshold, freeZones, regions, servedRegions, zones } from "@/lib/delivery";
 
 export const metadata: Metadata = { title: "Delivery information" };
 
@@ -13,7 +13,9 @@ export default function DeliveryPage() {
 
       <div className="-mt-4 flex flex-col gap-2 text-neutral-600 sm:-mt-6">
         <p>
-          We currently deliver across {regions.join(", ")}. Orders over {formatPrice(store.freeDeliveryOver)} ship free.
+          We currently deliver across {servedRegions.join(", ")}.{" "}
+          {freeZones.length > 0 && <>Delivery to {freeZones.map((z) => z.name).join(", ")} is always free. </>}
+          Elsewhere, orders over {formatPrice(store.freeDeliveryOver)} ship free.
           Pick your area at checkout to see the exact fee.
         </p>
       </div>
@@ -30,7 +32,7 @@ export default function DeliveryPage() {
                     <h3 className="flex items-center gap-1.5 font-semibold">
                       <IoLocationOutline className="h-4 w-4 text-accent" aria-hidden /> {z.name}
                     </h3>
-                    <span className="shrink-0 font-bold">{formatPrice(z.fee)}</span>
+                    <span className={`shrink-0 font-bold ${z.fee ? "" : "text-emerald-600"}`}>{feeLabel(z)}</span>
                   </div>
                   <p className="text-sm text-neutral-500">{z.areas.join(" · ")}</p>
                   <div className="mt-auto flex flex-wrap gap-2 text-xs">

@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { IoAlertCircle, IoLocationOutline, IoTimeOutline } from "react-icons/io5";
 import { useCart } from "./CartProvider";
-import { formatPrice } from "@/lib/data";
-import { getZone, regions, zones } from "@/lib/delivery";
+import { feeLabel, getZone, regions, zones } from "@/lib/delivery";
 
 // `required` makes it part of form validation (checkout); the cart uses it as an estimate.
 export function ZonePicker({ required, error }: { required?: boolean; error?: string }) {
@@ -42,7 +41,7 @@ export function ZonePicker({ required, error }: { required?: boolean; error?: st
         {regions.map((region) => (
           <optgroup key={region} label={region}>
             {zones.filter((z) => z.region === region).map((z) => (
-              <option key={z.id} value={z.id}>{z.name} — {formatPrice(z.fee)}</option>
+              <option key={z.id} value={z.id}>{z.name} — {feeLabel(z)}</option>
             ))}
           </optgroup>
         ))}

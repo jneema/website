@@ -8,7 +8,7 @@ import { ProductGrid } from "@/components/ProductGrid";
 import { ProductImage } from "@/components/ProductImage";
 import { byCategory, getProduct } from "@/lib/catalog";
 import { formatPrice, getCategory, store } from "@/lib/data";
-import { minFee, regions } from "@/lib/delivery";
+import { freeZones, minFee, servedRegions } from "@/lib/delivery";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -26,7 +26,9 @@ export default async function ProductPage({ params }: Props) {
   const category = getCategory(product.category) ?? { slug: "all", name: "All Products" };
   const related = (await byCategory(product.category)).filter((p) => p.slug !== slug);
   const perks = [
-    { icon: IoCarOutline, title: `Delivery across ${regions.join(", ")}`, text: `From ${formatPrice(minFee)} · free over ${formatPrice(store.freeDeliveryOver)}` },
+    { icon: IoCarOutline, title: `Delivery across ${servedRegions.join(", ")}`, text: freeZones.length
+        ? `Free in ${freeZones.map((z) => z.name).join(", ")} · elsewhere from ${formatPrice(minFee)}, free over ${formatPrice(store.freeDeliveryOver)}`
+        : `From ${formatPrice(minFee)} · free over ${formatPrice(store.freeDeliveryOver)}` },
     { icon: IoCardOutline, title: "Pay with M-Pesa", text: "Instant prompt on your phone" },
     { icon: IoRefreshOutline, title: "7-day returns", text: "Changed your mind? Send it back" },
     { icon: IoShieldCheckmarkOutline, title: "Genuine products", text: "Sourced from trusted suppliers" },

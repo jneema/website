@@ -17,21 +17,11 @@ import { buttonClass } from "./ui";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
-/** Overlay + centred panel. Traps focus, closes on Escape / backdrop, restores focus on close. */
-export function Modal({
-  open,
-  onClose,
-  labelledBy,
-  describedBy,
-  children,
-}: {
-  open: boolean;
-  onClose: () => void;
-  labelledBy: string;
-  describedBy?: string;
-  children: React.ReactNode;
-}) {
-  const panel = useRef<HTMLDivElement>(null);
+/**
+ * Behaviour shared by every overlay (modal, mobile drawer): traps focus inside the panel,
+ * closes on Escape, locks page scroll and restores focus to the opener on close.
+ */
+export function useOverlay(open: boolean, panel: React.RefObject<HTMLElement | null>, onClose: () => void) {
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -68,7 +58,25 @@ export function Modal({
       document.body.style.overflow = overflow;
       opener?.focus();
     };
-  }, [open]);
+  }, [open, panel]);
+}
+
+/** Overlay + centred panel. */
+export function Modal({
+  open,
+  onClose,
+  labelledBy,
+  describedBy,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  labelledBy: string;
+  describedBy?: string;
+  children: React.ReactNode;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  useOverlay(open, panel, onClose);
 
   if (!open) return null;
   return (

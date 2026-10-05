@@ -77,13 +77,24 @@ export async function paymentStartFailed(id: string, error: string) {
   await query(`update orders set payment_attempts = payment_attempts + 1, payment_error = $2, status = 'failed' where id = $1`, [id, error]);
 }
 
+// Statuses where the items have left (or are about to leave) the shelf.
+const holdsStock = (s: OrderStatus) => s === "paid" || s === "dispatched" || s === "delivered";
+
+// Moves stock for an order's items: -1 takes them off the shelf, +1 puts them back.
+async function moveStock(items: OrderItem[], direction: -1 | 1) {
+  for (const i of items) {
+    await query(`update products set stock = greatest(stock + $2, 0) where slug = $1`, [i.slug, direction * i.qty]);
+  }
+}
+
 // Callback / query results. Only a pending order can change, so repeats are harmless.
 export async function markPaid(checkoutRequestId: string, receipt: string | null) {
-  await query(
+  const [order] = await query<Order>(
     `update orders set status = 'paid', mpesa_receipt = coalesce($2, mpesa_receipt), paid_at = now(), payment_error = null
-     where checkout_request_id = $1 and status = 'pending_payment'`,
+     where checkout_request_id = $1 and status = 'pending_payment' returning *`,
     [checkoutRequestId, receipt],
   );
+  if (order) await moveStock(order.items, -1);
 }
 
 export async function markFailed(checkoutRequestId: string, reason: string) {
@@ -102,12 +113,60 @@ export async function getByCheckoutId(checkoutRequestId: string) {
   return order;
 }
 
-export async function listOrders(status?: OrderStatus) {
-  return status
-    ? query<Order>(`select * from orders where status = $1 order by created_at desc limit 200`, [status])
-    : query<Order>(`select * from orders order by created_at desc limit 200`);
+export const orderSorts = { date: "created_at", total: "total", name: "lower(name)" } as const;
+
+type ListOptions = {
+  status?: OrderStatus | OrderStatus[];
+  q?: string;
+  zone?: string;
+  sinceDays?: number;
+  sort?: keyof typeof orderSorts;
+  dir?: "asc" | "desc";
+  limit?: number;
+};
+
+export async function listOrders({ status, q, zone, sinceDays, sort = "date", dir = "desc", limit = 200 }: ListOptions = {}) {
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (zone) {
+    params.push(zone);
+    where.push(`zone_id = $${params.length}`);
+  }
+  if (sinceDays) {
+    params.push(sinceDays);
+    where.push(`created_at >= now() - make_interval(days => $${params.length})`);
+  }
+  if (status) {
+    params.push([status].flat().join(","));
+    where.push(`status = any(string_to_array($${params.length}, ','))`);
+  }
+  if (q) {
+    params.push(`%${q.replace(/[\\%_]/g, "\\$&")}%`, /^[\d\s+]{3,}$/.test(q) ? q.replace(/\D/g, "").replace(/^(254|0)/, "") : null);
+    where.push(`(id ilike $${params.length - 1} or name ilike $${params.length - 1} or ($${params.length}::text is not null and phone like '%' || $${params.length} || '%'))`);
+  }
+  params.push(limit);
+  return query<Order>(
+    `select * from orders ${where.length ? "where " + where.join(" and ") : ""} order by ${orderSorts[sort] ?? "created_at"} ${dir === "asc" ? "asc" : "desc"}, created_at desc limit $${params.length}`,
+    params,
+  );
 }
 
+export async function statusCounts() {
+  const rows = await query<{ status: OrderStatus; n: number }>(`select status, count(*)::int as n from orders group by status`);
+  return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<OrderStatus, number>>;
+}
+
+// Admin status change. Keeps stock in step: marking an unpaid order paid takes
+// stock, cancelling a paid one returns it.
 export async function setStatus(id: string, status: OrderStatus) {
-  await query(`update orders set status = $2 where id = $1`, [id, status]);
+  const current = await getOrder(id);
+  if (!current || current.status === status) return;
+  const [updated] = await query<Order>(
+    `update orders set status = $2, paid_at = case when $2 = 'paid' then coalesce(paid_at, now()) else paid_at end
+     where id = $1 and status = $3 returning *`,
+    [id, status, current.status],
+  );
+  if (!updated) return; // changed underneath us; leave stock alone
+  if (holdsStock(status) && !holdsStock(current.status)) await moveStock(updated.items, -1);
+  if (!holdsStock(status) && holdsStock(current.status)) await moveStock(updated.items, 1);
 }

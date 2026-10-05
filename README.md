@@ -12,13 +12,14 @@ npm run dev
 
 With `MPESA_ENV=mock` no real payment happens; every order is marked paid a few seconds after checkout. Orders are stored in an embedded database in `.data/`, so no database setup is needed. Delete that folder to start fresh.
 
-Admin: http://localhost:3000/admin (sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`).
+Admin: http://localhost:3000/admin (sign in with `ADMIN_USERNAME` / `ADMIN_PASSWORD`). It has a sales dashboard, orders (with CSV export), products (add, edit, upload photos, hide, set stock) and customers. To preview it with sample orders in development, sign in and run `fetch("/admin/demo", { method: "POST" })` in the browser console (about 4 months of orders). `{ method: "DELETE" }` removes only those sample orders.
 
 ## Where things live
 
 | What | File |
 |---|---|
-| Products, categories, store name/phone | `lib/data.ts` |
+| Products | Database, managed in `/admin/products`. The starter list in `lib/seed.ts` is loaded once into an empty database |
+| Categories, store name/phone | `lib/data.ts` |
 | Delivery zones and fees | `lib/delivery.ts` |
 | Help and policy page text | `lib/pages.ts` |
 | Brand colour | `app/globals.css` (`--color-accent`) |
@@ -46,5 +47,6 @@ Admin: http://localhost:3000/admin (sign in with `ADMIN_USERNAME` / `ADMIN_PASSW
 
 ## Known limits
 
-- Stock levels are set in `lib/data.ts` and don't go down when orders are placed. Update them by hand, or move products into the database.
+- Categories are fixed in `lib/data.ts` (each one has an icon in `components/CategoryIcon.tsx`). Products are managed in admin.
+- Uploaded product photos are stored in the database. That's fine for a few hundred products. For a large catalogue, move them to object storage.
 - Order notifications (SMS or email) aren't sent. The admin page is the source of truth.

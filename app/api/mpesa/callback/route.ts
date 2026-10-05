@@ -31,8 +31,16 @@ export async function POST(req: NextRequest) {
   const cb = ((await req.json().catch(() => null)) as Callback | null)?.Body?.stkCallback;
   if (!cb?.CheckoutRequestID) return Response.json({ error: "Bad request" }, { status: 400 });
 
-  const order = await getByCheckoutId(cb.CheckoutRequestID);
-  if (!order) return ack();
+  let order = await getByCheckoutId(cb.CheckoutRequestID);
+  if (!order) {
+    // A fast callback can beat us saving the CheckoutRequestID after the STK push. Give it a moment.
+    await new Promise((r) => setTimeout(r, 2000));
+    order = await getByCheckoutId(cb.CheckoutRequestID);
+  }
+  if (!order) {
+    console.error("M-Pesa callback for unknown CheckoutRequestID", cb.CheckoutRequestID, cb.ResultCode);
+    return ack();
+  }
 
   if (cb.ResultCode === 0) {
     const meta = Object.fromEntries((cb.CallbackMetadata?.Item ?? []).map((i) => [i.Name, i.Value]));

@@ -55,6 +55,10 @@ const SCHEMA = [
     created_at timestamptz not null default now()
   )`,
   `create table if not exists meta (key text primary key, value text)`,
+  // Earlier STK attempts on an order, so a late callback for one of them still finds the order.
+  `alter table orders add column if not exists past_checkout_ids jsonb not null default '[]'::jsonb`,
+  // Which attempt actually paid, to tell a redelivered callback from a second payment.
+  `alter table orders add column if not exists paid_checkout_id text`,
   // Repair JSON saved as a quoted string by early deploys on hosted Postgres (double-encoded). No-op once fixed.
   `update products set variants = (variants #>> '{}')::jsonb where jsonb_typeof(variants) = 'string'`,
   `update products set tags = (tags #>> '{}')::jsonb where jsonb_typeof(tags) = 'string'`,
@@ -79,7 +83,8 @@ async function seed(run: Query) {
 async function connect(): Promise<Query> {
   let run: Query;
   if (process.env.DATABASE_URL) {
-    const sql = postgres(process.env.DATABASE_URL, { max: 5 });
+    // onnotice: skip "relation already exists" chatter from the create-if-not-exists schema on every start.
+    const sql = postgres(process.env.DATABASE_URL, { max: 5, onnotice: () => {} });
     run = (text, params = []) => sql.unsafe(text, params as never[]) as never;
   } else {
     const { PGlite } = await import("@electric-sql/pglite");

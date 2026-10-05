@@ -43,6 +43,9 @@ Admin: http://localhost:3000/admin (sign in with `ADMIN_USERNAME` / `ADMIN_PASSW
 1. Checkout sends the cart to the server, which recalculates prices, checks stock and options, and creates an order with status **Awaiting payment**.
 2. The server sends an STK push to the customer's phone.
 3. The order page checks the status every few seconds. The Safaricom callback, or a direct status query, marks the order **Paid** or **Payment failed**. A failed payment can be retried up to 5 times.
+   - A payment that lands late still counts, even if the order was marked failed or the customer has retried since.
+   - If the callback is lost and the customer closed the page, opening admin asks Safaricom about orders stuck on **Awaiting payment** for over 2 minutes. Prompts unanswered after 15 minutes are marked failed.
+   - If money arrives for an order that's already paid by another attempt, or was cancelled, the server logs `M-Pesa payment needs manual refund`. Refund it from the M-Pesa portal.
 4. In admin you move the order to **Out for delivery** and then **Delivered**. The customer sees progress on their order page or through `/track`.
 
 ## Known limits

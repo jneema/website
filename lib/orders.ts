@@ -23,6 +23,8 @@ export type Order = {
   total: number;
   status: OrderStatus;
   checkout_request_id: string | null;
+  past_checkout_ids: string[];
+  paid_checkout_id: string | null;
   payment_attempts: number;
   payment_error: string | null;
   mpesa_receipt: string | null;
@@ -67,7 +69,9 @@ export async function recentPendingCount(phone: string) {
 
 export async function startPayment(id: string, checkoutRequestId: string) {
   await query(
-    `update orders set checkout_request_id = $2, payment_attempts = payment_attempts + 1, payment_error = null,
+    `update orders set
+       past_checkout_ids = case when checkout_request_id is null then past_checkout_ids else past_checkout_ids || jsonb_build_array(checkout_request_id) end,
+       checkout_request_id = $2, payment_attempts = payment_attempts + 1, payment_error = null,
        status = 'pending_payment', checked_at = now() where id = $1`,
     [id, checkoutRequestId],
   );
@@ -87,17 +91,33 @@ async function moveStock(items: OrderItem[], direction: -1 | 1) {
   }
 }
 
-// Callback / query results. Only a pending order can change, so repeats are harmless.
+// The current STK attempt or any earlier one on the order ($1 = CheckoutRequestID).
+const matchesCheckout = `(checkout_request_id = $1 or past_checkout_ids @> jsonb_build_array($1::text))`;
+
+// Callback / query results. A success counts even if the order was already marked failed or
+// the customer has since retried: the money has landed. Repeats are harmless.
 export async function markPaid(checkoutRequestId: string, receipt: string | null) {
   const [order] = await query<Order>(
-    `update orders set status = 'paid', mpesa_receipt = coalesce($2, mpesa_receipt), paid_at = now(), payment_error = null
-     where checkout_request_id = $1 and status = 'pending_payment' returning *`,
+    `update orders set status = 'paid', mpesa_receipt = coalesce($2, mpesa_receipt), paid_at = now(), payment_error = null,
+       paid_checkout_id = $1
+     where ${matchesCheckout} and status in ('pending_payment', 'failed') returning *`,
     [checkoutRequestId, receipt],
   );
-  if (order) await moveStock(order.items, -1);
+  if (order) return moveStock(order.items, -1);
+
+  const existing = await getByCheckoutId(checkoutRequestId);
+  if (!existing) return;
+  if (existing.paid_checkout_id === checkoutRequestId) {
+    // Same payment confirmed twice (status query, then the callback): keep the receipt.
+    if (receipt) await query(`update orders set mpesa_receipt = coalesce(mpesa_receipt, $2) where id = $1`, [existing.id, receipt]);
+    return;
+  }
+  // Money arrived for an order that's already paid by another attempt, or was cancelled. Needs a refund.
+  console.error("M-Pesa payment needs manual refund", { order: existing.id, status: existing.status, checkoutRequestId, receipt });
 }
 
 export async function markFailed(checkoutRequestId: string, reason: string) {
+  // Only the current attempt: a failed earlier attempt mustn't fail a newer one in progress.
   await query(
     `update orders set status = 'failed', payment_error = $2 where checkout_request_id = $1 and status = 'pending_payment'`,
     [checkoutRequestId, reason],
@@ -109,8 +129,19 @@ export async function touchChecked(id: string) {
 }
 
 export async function getByCheckoutId(checkoutRequestId: string) {
-  const [order] = await query<Order>(`select * from orders where checkout_request_id = $1`, [checkoutRequestId]);
+  const [order] = await query<Order>(`select * from orders where ${matchesCheckout}`, [checkoutRequestId]);
   return order;
+}
+
+// Awaiting payment, but nobody has asked Safaricom about it for a while: the callback was lost
+// and the customer closed the order page.
+export async function stalePendingOrders(limit = 10) {
+  return query<Order>(
+    `select * from orders where status = 'pending_payment' and checkout_request_id is not null
+       and coalesce(checked_at, created_at) < now() - interval '2 minutes'
+     order by created_at desc limit $1`,
+    [limit],
+  );
 }
 
 export const orderSorts = { date: "created_at", total: "total", name: "lower(name)" } as const;

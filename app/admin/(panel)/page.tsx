@@ -42,7 +42,7 @@ export default async function Dashboard({ searchParams }: Props) {
       </PageHeader>
 
       {todo.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className={`grid gap-3 ${todo.length > 1 ? "sm:grid-cols-2" : ""}`}>
           {todo.map((t) => (
             <Link
               key={t.href}

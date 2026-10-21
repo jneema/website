@@ -6,11 +6,13 @@ import { formatPrice } from "@/lib/data";
 import { getZone } from "@/lib/delivery";
 import { statusBadge } from "@/lib/order-status";
 import { getOrder, listOrders, statusLabel } from "@/lib/orders";
+import { paymentBadge, paymentLabel } from "@/lib/payment-status";
+import { orderPayments } from "@/lib/payments";
 import { displayPhone } from "@/lib/validation";
 import { OrderStatusForm } from "../../../_components/OrderStatusForm";
 import { fmtDateTime } from "../../../_components/format";
 import { Card } from "../../../_components/ui";
-import { badge } from "@/lib/badge";
+import { badge, tone } from "@/lib/badge";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -21,7 +23,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function OrderPage({ params }: Props) {
   const order = await getOrder((await params).id);
   if (!order) notFound();
-  const history = (await listOrders({ q: order.phone.slice(3), limit: 50 })).filter((o) => o.phone === order.phone);
+  const [orders, payments] = await Promise.all([listOrders({ q: order.phone.slice(3), limit: 50 }), orderPayments(order.id)]);
+  const history = orders.filter((o) => o.phone === order.phone);
   const zone = getZone(order.zone_id);
 
   const fulfilment = ["paid", "dispatched", "delivered"] as const;
@@ -58,6 +61,9 @@ export default async function OrderPage({ params }: Props) {
             </ul>
             <dl className="flex flex-col gap-1.5 border-t border-neutral-200 px-5 py-4 text-sm">
               <div className="flex justify-between"><dt className="text-neutral-500">Subtotal</dt><dd className="tabular-nums">{formatPrice(order.subtotal)}</dd></div>
+              {order.discount > 0 && (
+                <div className="flex justify-between"><dt className="text-neutral-500">Coupon <span className="font-mono">{order.coupon_code}</span></dt><dd className="tabular-nums text-emerald-700">−{formatPrice(order.discount)}</dd></div>
+              )}
               <div className="flex justify-between"><dt className="text-neutral-500">Delivery ({zone?.name ?? order.zone_id})</dt><dd className="tabular-nums">{order.delivery_fee ? formatPrice(order.delivery_fee) : "Free"}</dd></div>
               <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd className="tabular-nums">{formatPrice(order.total)}</dd></div>
             </dl>
@@ -69,8 +75,30 @@ export default async function OrderPage({ params }: Props) {
               <div><dt className="text-neutral-500">Receipt</dt><dd className="font-mono font-medium">{order.mpesa_receipt ?? "—"}</dd></div>
               <div><dt className="text-neutral-500">Paid</dt><dd className="font-medium">{order.paid_at ? fmtDateTime(order.paid_at) : "Not yet"}</dd></div>
             </dl>
-            {order.payment_error && order.status === "failed" && (
+            {order.payment_error && (order.status === "failed" || order.status === "expired") && (
               <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{order.payment_error} ({order.payment_attempts} {order.payment_attempts === 1 ? "attempt" : "attempts"})</p>
+            )}
+            {payments.length > 0 && (
+              <div className="mt-5 border-t border-neutral-100 pt-4">
+                <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">M-Pesa prompts</h3>
+                <ol className="flex flex-col gap-3 text-sm">
+                  {payments.map((p) => (
+                    <li key={p.checkout_request_id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                      <div className="min-w-0">
+                        <p className="flex flex-wrap items-center gap-2">
+                          <span className={`${badge} ${paymentBadge[p.status]}`}>{paymentLabel[p.status]}</span>
+                          {p.refund_status === "needed" && <span className={`${badge} ${tone.red}`}>Refund needed</span>}
+                          {p.refund_status === "refunded" && <span className={`${badge} ${tone.neutral}`}>Refunded</span>}
+                          <span className="text-neutral-500">{fmtDateTime(p.created_at)}</span>
+                        </p>
+                        {(p.reason || p.refund_reason) && <p className="mt-1 text-xs text-neutral-500">{p.refund_reason ?? p.reason}</p>}
+                      </div>
+                      <p className="font-mono text-xs text-neutral-500">{p.receipt ?? ""}</p>
+                    </li>
+                  ))}
+                </ol>
+                <Link href={`/admin/payments?q=${order.id}`} className="mt-3 inline-block text-xs text-neutral-500 hover:text-neutral-900 hover:underline">Open in Payments</Link>
+              </div>
             )}
           </Card>
 
@@ -89,7 +117,9 @@ export default async function OrderPage({ params }: Props) {
               {/* Keyed so the picker resets to the saved status after a change. */}
               <OrderStatusForm key={order.status} order={{ id: order.id, name: order.name, status: order.status }} />
             </div>
-            <p className="mt-2 text-xs text-neutral-500">Stock is taken when an order is paid and returned if a paid order is cancelled.</p>
+            <p className="mt-2 text-xs text-neutral-500">
+              Stock is held from checkout. It goes back if the order is cancelled, or expires unpaid after 30 minutes.
+            </p>
           </Card>
         </div>
 
@@ -97,6 +127,7 @@ export default async function OrderPage({ params }: Props) {
           <Card title="Customer">
             <div className="flex flex-col gap-3 text-sm">
               <p className="font-semibold">{order.name}</p>
+              {order.customer_id && <p className="-mt-2 text-xs text-neutral-500">Has an account</p>}
               <div className="flex flex-col gap-2">
                 <a href={`tel:+${order.phone}`} className="flex items-center gap-2 hover:underline">
                   <IoCallOutline className="h-4 w-4 text-neutral-400" aria-hidden /> {displayPhone(order.phone)}

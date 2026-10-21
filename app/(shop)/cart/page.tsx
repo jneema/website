@@ -4,6 +4,7 @@ import Link from "next/link";
 import { IoAdd, IoBagHandleOutline, IoCarOutline, IoRemove, IoShieldCheckmarkOutline, IoTrashOutline } from "react-icons/io5";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { useCart } from "@/components/CartProvider";
+import { RestoreCart } from "@/components/RestoreCart";
 import { ProductImage } from "@/components/ProductImage";
 import { Totals } from "@/components/Totals";
 import { useCartTotals } from "@/components/useCartTotals";
@@ -17,6 +18,7 @@ export default function CartPage() {
   if (!lines.length) {
     return (
       <div className="flex flex-col items-center gap-4 py-16 text-center">
+        <RestoreCart />
         <span className="grid h-20 w-20 place-items-center rounded-full bg-neutral-100 text-neutral-400">
           <IoBagHandleOutline className="h-10 w-10" aria-hidden />
         </span>
@@ -31,6 +33,7 @@ export default function CartPage() {
 
   return (
     <>
+      <RestoreCart />
       <div className="flex flex-col gap-4">
         <Breadcrumbs items={[{ label: "Cart" }]} />
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Your cart</h1>

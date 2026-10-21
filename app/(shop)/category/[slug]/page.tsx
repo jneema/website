@@ -4,7 +4,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { ProductGrid } from "@/components/ProductGrid";
 import { SortBar, sortProducts } from "@/components/SortBar";
 import { byCategory, getProducts, onSale } from "@/lib/catalog";
-import { getCategory, type Product } from "@/lib/data";
+import { getCategory } from "@/lib/categories";
+import type { Product } from "@/lib/data";
 
 // Virtual collections that aren't real categories.
 const collections: Record<string, { name: string; list: () => Promise<Product[]> }> = {
@@ -12,10 +13,10 @@ const collections: Record<string, { name: string; list: () => Promise<Product[]>
   sale: { name: "Deals & Offers", list: onSale },
 };
 
-const title = (slug: string) => collections[slug]?.name ?? getCategory(slug)?.name;
+const title = async (slug: string) => collections[slug]?.name ?? (await getCategory(slug))?.name;
 
 async function resolve(slug: string) {
-  const name = title(slug);
+  const name = await title(slug);
   if (!name) return;
   return { name, list: await (collections[slug]?.list() ?? byCategory(slug)) };
 }
@@ -23,7 +24,7 @@ async function resolve(slug: string) {
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ sort?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: title((await params).slug) };
+  return { title: await title((await params).slug) };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IoArrowBack, IoOpenOutline } from "react-icons/io5";
 import { getProduct } from "@/lib/catalog";
+import { getCategories } from "@/lib/categories";
 import { ProductForm } from "../../../_components/ProductForm";
 import { DeleteButton } from "../../../_components/DeleteButton";
 import { fmtDateTime } from "../../../_components/format";
@@ -41,7 +42,7 @@ export default async function EditProductPage({ params }: Props) {
         </div>
       </div>
 
-      <ProductForm product={product} />
+      <ProductForm product={product} categories={await getCategories()} />
     </>
   );
 }

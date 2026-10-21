@@ -1,5 +1,5 @@
-// Store settings and categories. Products live in the database (lib/catalog.ts)
-// and are managed from /admin/products.
+// Store settings. Products and categories live in the database (lib/catalog.ts,
+// lib/categories.ts) and are managed in admin.
 
 export const store = {
   name: "SupplyCo",
@@ -12,8 +12,6 @@ export const store = {
   freeDeliveryOver: 5000, // default; zones in lib/delivery.ts can override
 };
 
-export type Category = { slug: string; name: string };
-
 export type Product = {
   slug: string;
   name: string;
@@ -21,6 +19,9 @@ export type Product = {
   price: number;
   oldPrice?: number;
   category: string;
+  categoryName?: string; // from the categories table, filled in by lib/catalog.ts
+  categoryIcon?: string;
+  rating?: { average: number; count: number };
   image?: string; // optional — a placeholder is shown when missing
   variants?: string[];
   stock: number;
@@ -32,15 +33,5 @@ export const productTags = [
   { key: "best-seller", label: "Best seller" },
   { key: "new", label: "New arrival" },
 ];
-
-export const categories: Category[] = [
-  { slug: "kitchen", name: "Kitchen" },
-  { slug: "home", name: "Home & Bedding" },
-  { slug: "bath", name: "Bath & Body" },
-  { slug: "fitness", name: "Gym & Fitness" },
-  { slug: "electronics", name: "Electronics" },
-];
-
-export const getCategory = (slug: string) => categories.find((c) => c.slug === slug);
 
 export const formatPrice = (n: number) => `KES ${n.toLocaleString("en-KE")}`;

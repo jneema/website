@@ -6,8 +6,11 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { discount, Price } from "@/components/Price";
 import { ProductGrid } from "@/components/ProductGrid";
 import { ProductImage } from "@/components/ProductImage";
+import { ProductReviews } from "@/components/ProductReviews";
+import { Stars } from "@/components/Stars";
+import { WishlistButton } from "@/components/WishlistProvider";
 import { byCategory, getProduct } from "@/lib/catalog";
-import { formatPrice, getCategory, store } from "@/lib/data";
+import { formatPrice, store } from "@/lib/data";
 import { freeZones, minFee, servedRegions } from "@/lib/delivery";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -23,7 +26,7 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProduct(slug);
   if (!product) notFound();
 
-  const category = getCategory(product.category) ?? { slug: "all", name: "All Products" };
+  const category = product.categoryName ? { slug: product.category, name: product.categoryName } : { slug: "all", name: "All Products" };
   const related = (await byCategory(product.category)).filter((p) => p.slug !== slug);
   const perks = [
     { icon: IoCarOutline, title: `Delivery across ${servedRegions.join(", ")}`, text: freeZones.length
@@ -50,6 +53,11 @@ export default async function ProductPage({ params }: Props) {
           <div className="flex flex-col gap-3">
             <p className="text-sm font-medium uppercase tracking-wide text-accent">{category.name}</p>
             <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">{product.name}</h1>
+            {product.rating && (
+              <a href="#reviews" className="flex w-fit items-center gap-2 text-sm text-neutral-600 hover:underline">
+                <Stars value={product.rating.average} /> {product.rating.average.toFixed(1)} · {product.rating.count} {product.rating.count === 1 ? "review" : "reviews"}
+              </a>
+            )}
             <Price product={product} large />
             <p className={`text-sm font-medium ${product.stock === 0 ? "text-neutral-500" : product.stock <= 5 ? "text-red-600" : "text-emerald-600"}`}>
               {product.stock === 0 ? "Currently out of stock" : product.stock <= 5 ? `Hurry — only ${product.stock} left` : "In stock, ready to ship"}
@@ -58,8 +66,11 @@ export default async function ProductPage({ params }: Props) {
 
           {product.description && <p className="whitespace-pre-line leading-relaxed text-neutral-600">{product.description}</p>}
 
-          <div className="border-y border-neutral-200 py-6">
+          <div className="flex flex-col gap-3 border-y border-neutral-200 py-6">
             <AddToCart product={product} large />
+            <div className="w-fit">
+              <WishlistButton slug={product.slug} name={product.name} large />
+            </div>
           </div>
 
           <ul className="grid gap-4 sm:grid-cols-2">
@@ -77,6 +88,8 @@ export default async function ProductPage({ params }: Props) {
           </ul>
         </div>
       </div>
+
+      <ProductReviews product={product} />
 
       {related.length > 0 && (
         <ProductGrid title="You may also like" href={`/category/${category.slug}`} products={related} limit={4} />

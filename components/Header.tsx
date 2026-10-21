@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { IoCallOutline, IoCarOutline, IoPricetagOutline, IoBagCheckOutline } from "react-icons/io5";
+import { IoBagCheckOutline, IoCallOutline, IoCarOutline, IoHeartOutline, IoPersonCircleOutline, IoPersonOutline, IoPricetagOutline } from "react-icons/io5";
 import { CartLink } from "./CartLink";
 import { CategoryIcon } from "./CategoryIcon";
 import { Logo } from "./Logo";
 import { SearchBox } from "./SearchBox";
-import { categories, formatPrice, store } from "@/lib/data";
+import { getCategories } from "@/lib/categories";
+import { getCustomer } from "@/lib/customers";
+import { formatPrice, store } from "@/lib/data";
 
-export function Header() {
+export async function Header() {
+  const [categories, customer] = await Promise.all([getCategories(), getCustomer()]);
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur">
       <div className="bg-neutral-900 text-xs text-neutral-200">
@@ -27,9 +30,21 @@ export function Header() {
           <Logo />
           <SearchBox className="hidden flex-1 md:block md:max-w-xl" />
           <div className="ml-auto flex items-center gap-1">
-            <Link href="/orders" aria-label="My orders" className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100">
+            <Link href="/orders" aria-label="My orders" className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 md:flex">
               <IoBagCheckOutline className="h-6 w-6" aria-hidden />
-              <span className="hidden sm:inline">Orders</span>
+              <span className="hidden lg:inline">Orders</span>
+            </Link>
+            <Link href="/account/wishlist" aria-label="Saved items" className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 sm:flex">
+              <IoHeartOutline className="h-6 w-6" aria-hidden />
+              <span className="hidden lg:inline">Saved</span>
+            </Link>
+            <Link
+              href="/account"
+              aria-label={customer ? "My account" : "Sign in"}
+              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100"
+            >
+              {customer ? <IoPersonCircleOutline className="h-6 w-6 text-accent" aria-hidden /> : <IoPersonOutline className="h-6 w-6" aria-hidden />}
+              <span className="hidden sm:inline">{customer ? (customer.name?.split(" ")[0] ?? "Account") : "Sign in"}</span>
             </Link>
             <CartLink />
           </div>
@@ -50,7 +65,7 @@ export function Header() {
               href={`/category/${c.slug}`}
               className="flex items-center gap-1.5 px-3 py-3 text-neutral-700 transition hover:text-accent"
             >
-              <CategoryIcon slug={c.slug} className="h-4 w-4" /> {c.name}
+              <CategoryIcon icon={c.icon} className="h-4 w-4" /> {c.name}
             </Link>
           ))}
           <Link href="/category/all" className="px-3 py-3 font-medium text-neutral-700 hover:text-accent">

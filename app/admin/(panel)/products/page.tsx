@@ -3,8 +3,10 @@ import Link from "next/link";
 import { IoAdd, IoCubeOutline, IoEyeOffOutline, IoEyeOutline } from "react-icons/io5";
 import { ProductImage } from "@/components/ProductImage";
 import { getProducts, type AdminProduct } from "@/lib/catalog";
-import { categories, formatPrice, getCategory } from "@/lib/data";
-import { toggleActive, updateStock } from "../../actions";
+import { getCategories } from "@/lib/categories";
+import { formatPrice } from "@/lib/data";
+import { databaseImageCount, usesObjectStorage } from "@/lib/storage";
+import { moveImages, toggleActive, updateStock } from "../../actions";
 import { ActiveFilters, link, tdClass, Th, theadClass, type Params } from "../../_components/table";
 import { ConfirmAction } from "../../_components/Dialog";
 import { buttonClass, Card, Empty, Notice, PageHeader, SearchForm } from "../../_components/ui";
@@ -32,9 +34,14 @@ const sorts: Record<string, (a: AdminProduct, b: AdminProduct) => number> = {
 type Props = { searchParams: Promise<Params> };
 
 export default async function ProductsPage({ searchParams }: Props) {
-  const { saved, deleted, ...view } = await searchParams;
+  const { saved, deleted, moved, ...view } = await searchParams;
   const { q, category, stock, visible, sort, dir } = view;
-  const products = await getProducts({ all: true });
+  const [products, categories, dbImages] = await Promise.all([
+    getProducts({ all: true }),
+    getCategories(),
+    usesObjectStorage() ? databaseImageCount() : 0,
+  ]);
+  const categoryName = (slug: string) => categories.find((c) => c.slug === slug)?.name ?? slug;
   const needle = q?.trim().toLowerCase();
   const shown = products.filter(
     (p) =>
@@ -49,7 +56,7 @@ export default async function ProductsPage({ searchParams }: Props) {
   const base = "/admin/products";
   const count = (test: (p: AdminProduct) => boolean) => products.filter(test).length;
   const chips = [
-    category && { label: `Category: ${getCategory(category)?.name ?? category}`, clear: link(base, view, { category: undefined }) },
+    category && { label: `Category: ${categoryName(category)}`, clear: link(base, view, { category: undefined }) },
     stockFilters[stock ?? ""] && { label: `Stock: ${stockFilters[stock!].label}`, clear: link(base, view, { stock: undefined }) },
     visibility[visible ?? ""] && { label: visibility[visible!].label, clear: link(base, view, { visible: undefined }) },
   ].filter((c): c is { label: string; clear: string } => !!c);
@@ -69,6 +76,15 @@ export default async function ProductsPage({ searchParams }: Props) {
         </Notice>
       )}
       {deleted && <Notice>Product deleted.</Notice>}
+      {moved && <Notice>Moved {moved} {moved === "1" ? "photo" : "photos"} to storage.</Notice>}
+      {dbImages > 0 && (
+        <form action={moveImages} className="flex flex-col gap-3 rounded-lg border border-neutral-200 bg-white px-5 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-neutral-700">
+            {dbImages} product {dbImages === 1 ? "photo is" : "photos are"} still stored in the database. Move them to Supabase Storage so pages load faster.
+          </p>
+          <button className={`${buttonClass.secondary} shrink-0`}>Move {Math.min(dbImages, 20)} now</button>
+        </form>
+      )}
 
       <div className="flex flex-col gap-3">
         <SearchForm placeholder="Search products" q={q} keep={{ ...view, q: undefined }} />
@@ -122,7 +138,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                         </div>
                       </div>
                     </td>
-                    <td className={tdClass}>{getCategory(p.category)?.name ?? p.category}</td>
+                    <td className={tdClass}>{categoryName(p.category)}</td>
                     <td className={`${tdClass} text-right tabular-nums`}>
                       <p className="font-medium">{formatPrice(p.price)}</p>
                       {p.oldPrice && <p className="text-xs text-neutral-400 line-through">{formatPrice(p.oldPrice)}</p>}

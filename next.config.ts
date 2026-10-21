@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  images: { remotePatterns: [{ hostname: "picsum.photos" }] },
+  images: {
+    remotePatterns: [
+      { hostname: "picsum.photos" },
+      // Product photos in Supabase Storage (lib/storage.ts).
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+    ],
+  },
   serverExternalPackages: ["@electric-sql/pglite"],
   // The floating "N" dev-tools button covers the admin sidebar. Errors still show in dev.
   devIndicators: false,

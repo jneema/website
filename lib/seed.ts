@@ -1,6 +1,14 @@
 import type { Product } from "./data";
 
-// Starter catalogue, inserted the first time the products table is empty.
+// Starter catalogue, inserted once into a new database.
+
+export const seedCategories = [
+  { slug: "kitchen", name: "Kitchen", icon: "restaurant" },
+  { slug: "home", name: "Home & Bedding", icon: "bed" },
+  { slug: "bath", name: "Bath & Body", icon: "water" },
+  { slug: "fitness", name: "Gym & Fitness", icon: "barbell" },
+  { slug: "electronics", name: "Electronics", icon: "headset" },
+];
 
 const img = (seed: string) => `https://picsum.photos/seed/${seed}/600/600`;
 

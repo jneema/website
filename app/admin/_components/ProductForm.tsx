@@ -4,7 +4,8 @@ import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { IoCloudUploadOutline, IoImageOutline, IoTrashOutline } from "react-icons/io5";
 import type { AdminProduct } from "@/lib/catalog";
-import { categories, productTags } from "@/lib/data";
+import type { Category } from "@/lib/categories";
+import { productTags } from "@/lib/data";
 import { saveProduct, type ProductFormState } from "../actions";
 import { GrowTextarea } from "@/components/GrowTextarea";
 import { buttonClass, inputClass } from "./ui";
@@ -35,7 +36,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function ProductForm({ product }: { product?: AdminProduct }) {
+export function ProductForm({ product, categories }: { product?: AdminProduct; categories: Category[] }) {
   const [state, action, pending] = useActionState<ProductFormState, FormData>(saveProduct, {});
   const f = state.fields ?? {};
   const [name, setName] = useState(product?.name ?? "");
@@ -212,6 +213,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               <option value="" disabled>Choose a category</option>
               {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
             </select>
+            <Link href="/admin/categories" className="w-fit text-xs text-neutral-500 hover:text-neutral-900 hover:underline">Manage categories</Link>
           </Field>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1.5 text-sm font-medium">Labels</legend>

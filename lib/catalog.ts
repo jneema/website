@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { connection } from "next/server";
 import type { Product } from "./data";
 import { query } from "./db";
@@ -22,6 +21,10 @@ type Row = {
   active: boolean;
   created_at: Date;
   updated_at: Date;
+  category_name: string | null;
+  category_icon: string | null;
+  rating_avg: number | null;
+  rating_count: number;
 };
 
 const toProduct = (r: Row): AdminProduct => ({
@@ -31,6 +34,9 @@ const toProduct = (r: Row): AdminProduct => ({
   price: r.price,
   oldPrice: r.old_price ?? undefined,
   category: r.category,
+  categoryName: r.category_name ?? undefined,
+  categoryIcon: r.category_icon ?? undefined,
+  rating: r.rating_count ? { average: Number(r.rating_avg), count: r.rating_count } : undefined,
   image: r.image ?? undefined,
   variants: r.variants?.length ? r.variants : undefined,
   stock: r.stock,
@@ -40,25 +46,32 @@ const toProduct = (r: Row): AdminProduct => ({
   updated_at: r.updated_at,
 });
 
-const ORDER = `order by created_at desc, position, name`;
+// Each product comes with its category's name and icon and its review summary.
+const SELECT = `select p.*, c.name as category_name, c.icon as category_icon, r.avg as rating_avg, coalesce(r.n, 0) as rating_count
+  from products p
+  left join categories c on c.slug = p.category
+  left join (select product_slug, avg(rating)::float as avg, count(*)::int as n from reviews where not hidden group by product_slug) r on r.product_slug = p.slug`;
+const ORDER = `order by p.created_at desc, p.position, p.name`;
 
 // Product data is live (stock changes on every sale), so reading it opts the page into dynamic rendering.
 async function select(where: string, params: unknown[] = []) {
   await connection();
-  return (await query<Row>(`select * from products ${where} ${ORDER}`, params)).map(toProduct);
+  return (await query<Row>(`${SELECT} ${where} ${ORDER}`, params)).map(toProduct);
 }
 
-export const getProducts = (opts: { all?: boolean } = {}) => select(opts.all ? "" : "where active");
+export const getProducts = (opts: { all?: boolean } = {}) => select(opts.all ? "" : "where p.active");
 
 export async function getProduct(slug: string, opts: { all?: boolean } = {}) {
-  const [p] = await select(`where slug = $1 ${opts.all ? "" : "and active"}`, [slug]);
+  const [p] = await select(`where p.slug = $1 ${opts.all ? "" : "and p.active"}`, [slug]);
   return p;
 }
 
-export const byCategory = (slug: string) => select(`where active and category = $1`, [slug]);
-export const byTag = (tag: string) => select(`where active and tags @> jsonb_build_array($1::text)`, [tag]);
-export const onSale = () => select(`where active and old_price is not null`);
-export const search = (q: string) => select(`where active and (name ilike $1 or description ilike $1)`, [`%${q.replace(/[\\%_]/g, "\\$&")}%`]);
+export const byCategory = (slug: string) => select(`where p.active and p.category = $1`, [slug]);
+export const byTag = (tag: string) => select(`where p.active and p.tags @> jsonb_build_array($1::text)`, [tag]);
+export const onSale = () => select(`where p.active and p.old_price is not null`);
+export const bySlugs = (slugs: string[]) => select(`where p.active and p.slug = any(string_to_array($1, ','))`, [slugs.join(",")]);
+export const search = (q: string) =>
+  select(`where p.active and (p.name ilike $1 or p.description ilike $1 or c.name ilike $1)`, [`%${q.replace(/[\\%_]/g, "\\$&")}%`]);
 
 export type ProductInput = Omit<Product, "slug"> & { active: boolean };
 
@@ -107,18 +120,5 @@ export async function deleteProduct(slug: string) {
 export const slugify = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_-]+/g, "-").slice(0, 60).replace(/-$/, "");
 
-// Uploaded product photos are stored in Postgres so they survive redeploys on any host.
-
-export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-export const imageTypes = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
-
-export async function saveImage(file: File) {
-  const id = randomBytes(12).toString("hex");
-  await query(`insert into images (id, content_type, data) values ($1, $2, $3)`, [id, file.type, new Uint8Array(await file.arrayBuffer())]);
-  return `/api/images/${id}`;
-}
-
-export async function getImage(id: string) {
-  const [img] = await query<{ content_type: string; data: Uint8Array }>(`select content_type, data from images where id = $1`, [id]);
-  return img;
-}
+// Uploaded product photos: see lib/storage.ts.
+export { imageTypes, MAX_IMAGE_BYTES, saveImage, deleteImage } from "./storage";

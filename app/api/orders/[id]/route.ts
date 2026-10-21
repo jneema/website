@@ -16,5 +16,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     order = (await getOrder(id))!;
   }
 
-  return Response.json({ status: order.status, error: order.payment_error, receipt: order.mpesa_receipt });
+  return Response.json({
+    status: order.status,
+    error: order.payment_error,
+    receipt: order.mpesa_receipt,
+    // For putting an unpaid order back in the cart ("Back to my cart" email).
+    items: order.items.map((i) => ({ slug: i.slug, variant: i.variant, qty: i.qty })),
+  });
 }

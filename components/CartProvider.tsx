@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 export type CartItem = { slug: string; variant?: string; qty: number };
 
@@ -9,6 +9,8 @@ type Cart = {
   count: number;
   add: (slug: string, variant?: string) => void;
   setQty: (slug: string, variant: string | undefined, qty: number) => void;
+  /** Adds items (e.g. from an unpaid order), keeping what's already in the cart. */
+  merge: (add: CartItem[]) => void;
   zoneId?: string;
   setZone: (id: string) => void;
   clear: () => void;
@@ -21,6 +23,11 @@ const ZONE_KEY = "delivery-zone";
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [zoneId, setZoneId] = useState<string>();
+  // Latest items for callbacks that finish later (e.g. merge after a fetch).
+  const latest = useRef(items);
+  useEffect(() => {
+    latest.current = items;
+  }, [items]);
 
   useEffect(() => {
     try {
@@ -37,6 +44,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const save = (next: CartItem[]) => {
+    latest.current = next;
     setItems(next);
     try {
       localStorage.setItem(KEY, JSON.stringify(next));
@@ -59,12 +67,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     else save([...items, { slug, variant, qty: 1 }]);
   };
 
+  const merge: Cart["merge"] = (add) => {
+    const next = latest.current.map((i) => ({ ...i }));
+    for (const a of add) {
+      const existing = next.find((i) => same(i, a.slug, a.variant));
+      if (existing) existing.qty = Math.max(existing.qty, a.qty);
+      else next.push({ slug: a.slug, variant: a.variant, qty: a.qty });
+    }
+    save(next);
+  };
+
   const clear = () => save([]);
 
   const count = items.reduce((n, i) => n + i.qty, 0);
 
   return (
-    <CartContext.Provider value={{ items, count, add, setQty, zoneId, setZone, clear }}>{children}</CartContext.Provider>
+    <CartContext.Provider value={{ items, count, add, setQty, merge, zoneId, setZone, clear }}>{children}</CartContext.Provider>
   );
 }
 

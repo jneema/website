@@ -10,9 +10,12 @@ import {
   IoTimeOutline,
 } from "react-icons/io5";
 import { Logo } from "./Logo";
-import { categories, store } from "@/lib/data";
+import { getCategories } from "@/lib/categories";
+import { store } from "@/lib/data";
+import { NewsletterForm } from "./NewsletterForm";
 
 const help = [
+  { label: "My account", href: "/account" },
   { label: "My orders", href: "/orders" },
   { label: "Track your order", href: "/track" },
   { label: "Delivery information", href: "/delivery" },
@@ -27,7 +30,8 @@ const socials = [
   { icon: IoLogoWhatsapp, label: "WhatsApp", href: `https://wa.me/${store.whatsapp}` },
 ];
 
-export function Footer() {
+export async function Footer() {
+  const categories = await getCategories();
   return (
     <footer className="mt-16 bg-neutral-950 text-sm text-neutral-400">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
@@ -41,6 +45,7 @@ export function Footer() {
               </a>
             ))}
           </div>
+          <NewsletterForm />
         </div>
 
         <FooterColumn title="Shop">

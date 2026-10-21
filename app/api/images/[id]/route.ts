@@ -1,4 +1,4 @@
-import { getImage } from "@/lib/catalog";
+import { getImage } from "@/lib/storage";
 
 // Uploaded product photos. Ids are random and never reused, so cache forever.
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {

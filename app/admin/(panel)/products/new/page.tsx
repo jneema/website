@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IoArrowBack } from "react-icons/io5";
+import { getCategories } from "@/lib/categories";
 import { ProductForm } from "../../../_components/ProductForm";
 
 export const metadata: Metadata = { title: "Add product" };
 
-export default function NewProductPage() {
+export default async function NewProductPage() {
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -14,7 +15,7 @@ export default function NewProductPage() {
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">Add product</h1>
       </div>
-      <ProductForm />
+      <ProductForm categories={await getCategories()} />
     </>
   );
 }

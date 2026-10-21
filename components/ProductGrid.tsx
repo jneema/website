@@ -9,10 +9,11 @@ type Props = {
   subtitle?: string;
   href?: string; // shows a "View all" link when set
   limit?: number;
+  empty?: string; // message when there are no products
 };
 
 // Used everywhere a list of products appears: home rows, category, search.
-export function ProductGrid({ products, title, subtitle, href, limit }: Props) {
+export function ProductGrid({ products, title, subtitle, href, limit, empty }: Props) {
   const shown = limit ? products.slice(0, limit) : products;
 
   return (
@@ -39,7 +40,7 @@ export function ProductGrid({ products, title, subtitle, href, limit }: Props) {
       ) : (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 bg-white py-16 text-center">
           <IoSearchOutline className="h-10 w-10 text-neutral-300" aria-hidden />
-          <p className="font-medium">No products found</p>
+          <p className="font-medium">{empty ?? "No products found"}</p>
           <Link href="/category/all" className="text-sm text-accent hover:underline">Browse all products</Link>
         </div>
       )}

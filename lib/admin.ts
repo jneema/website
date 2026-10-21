@@ -23,8 +23,9 @@ export function checkCredentials(user: string, password: string) {
 }
 
 export async function isAdmin() {
-  if (!process.env.ADMIN_PASSWORD) return false;
+  // Read the cookie first: it marks every admin page as per-request, so none is pre-rendered at build.
   const value = (await cookies()).get(COOKIE)?.value;
+  if (!process.env.ADMIN_PASSWORD) return false;
   return !!value && safeEqual(value, sessionToken());
 }
 

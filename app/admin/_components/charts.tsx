@@ -144,3 +144,105 @@ export function HBarChart({ rows, caption }: { rows: { key: string; label: strin
     </figure>
   );
 }
+
+type Outcome = { day: string; paid: number; failed: number; pending: number };
+
+const outcomeSeries = [
+  { key: "paid", label: "Paid", color: "bg-emerald-500" },
+  { key: "failed", label: "Failed", color: "bg-red-400" },
+  { key: "pending", label: "Waiting", color: "bg-amber-400" },
+] as const;
+
+/** M-Pesa prompts per day, stacked by outcome. */
+export function OutcomeChart({ data }: { data: Outcome[] }) {
+  const max = niceMax(Math.max(...data.map((d) => d.paid + d.failed + d.pending)));
+  const every = Math.max(1, Math.ceil(data.length / 6));
+  const labelled = data.map((_, i) => i).filter((i) => (data.length - 1 - i) % every === 0);
+
+  return (
+    <figure>
+      <figcaption className="mb-4 flex flex-wrap gap-4 text-xs text-neutral-600">
+        {outcomeSeries.map((s) => (
+          <span key={s.key} className="flex items-center gap-1.5">
+            <span className={`h-2.5 w-2.5 rounded-sm ${s.color}`} aria-hidden /> {s.label}
+          </span>
+        ))}
+      </figcaption>
+      <div className="flex h-48 gap-2">
+        <div className="flex w-8 shrink-0 flex-col justify-between text-right text-[11px] tabular-nums text-neutral-400" aria-hidden>
+          <span>{max}</span>
+          <span>{max / 2}</span>
+          <span>0</span>
+        </div>
+        <div className="relative flex-1">
+          {[0, 0.5, 1].map((t) => (
+            <div key={t} className="absolute inset-x-0 border-t border-neutral-100" style={{ top: `${t * 100}%` }} aria-hidden />
+          ))}
+          <div className="absolute inset-0 flex items-end gap-[2px]">
+            {data.map((d, i) => {
+              const total = d.paid + d.failed + d.pending;
+              const edge = i < data.length / 4 ? "left-0" : i > (data.length * 3) / 4 ? "right-0" : "left-1/2 -translate-x-1/2";
+              const label = dayLabel(d.day, { weekday: "short", day: "numeric", month: "short" });
+              return (
+                <div
+                  key={d.day}
+                  tabIndex={0}
+                  aria-label={`${label}: ${d.paid} paid, ${d.failed} failed, ${d.pending} waiting`}
+                  className="group relative flex h-full flex-1 items-end justify-center rounded-t outline-none hover:bg-neutral-100/70 focus-visible:bg-neutral-100"
+                >
+                  {/* Stacked bottom-up: paid, failed, waiting. 1px white gaps separate the segments. */}
+                  <div className="flex w-full max-w-6 flex-col-reverse gap-px overflow-hidden rounded-t-[4px]" style={{ height: `${(total / max) * 100}%` }}>
+                    {outcomeSeries.map((s) => d[s.key] > 0 && <div key={s.key} className={s.color} style={{ flexGrow: d[s.key], minHeight: 2 }} />)}
+                  </div>
+                  <div className={`pointer-events-none absolute -top-2 z-10 hidden -translate-y-full whitespace-nowrap rounded-lg bg-neutral-900 px-3 py-2 text-xs text-white shadow-lg group-hover:block group-focus-visible:block ${edge}`}>
+                    <p className="text-neutral-300">{label}</p>
+                    {outcomeSeries.map((s) => (
+                      <p key={s.key} className="flex items-center gap-1.5 tabular-nums">
+                        <span className={`h-2 w-2 rounded-sm ${s.color}`} aria-hidden /> {d[s.key]} {s.label.toLowerCase()}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="ml-10 mt-2 flex gap-[2px] text-[11px] text-neutral-400" aria-hidden>
+        {data.map((d, i) => (
+          <span key={d.day} className="relative flex-1">
+            {labelled.includes(i) && (
+              <span className={`absolute right-0 whitespace-nowrap ${(labelled.length - 1 - labelled.indexOf(i)) % 2 ? "max-sm:hidden" : ""}`}>
+                {dayLabel(d.day, { day: "numeric", month: "short" })}
+              </span>
+            )}
+          </span>
+        ))}
+      </div>
+      <div className="sr-only">
+        <table>
+          <caption>M-Pesa prompts per day by outcome</caption>
+          <thead>
+            <tr><th>Day</th><th>Paid</th><th>Failed</th><th>Waiting</th></tr>
+          </thead>
+          <tbody>
+            {data.map((d) => (
+              <tr key={d.day}><td>{d.day}</td><td>{d.paid}</td><td>{d.failed}</td><td>{d.pending}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </figure>
+  );
+}
+
+/** A headline number without a comparison, with an optional tone for numbers that need action. */
+export function PlainTile({ label, value, detail, alert }: { label: string; value: string; detail?: string; alert?: boolean }) {
+  return (
+    <div className={`flex flex-col justify-center gap-1 rounded-xl border bg-white px-5 py-4 ${alert ? "border-red-200" : "border-neutral-200"}`}>
+      <p className="text-sm text-neutral-500">{label}</p>
+      <p className={`text-2xl font-semibold tracking-tight ${alert ? "text-red-700" : ""}`}>{value}</p>
+      {detail && <p className="text-xs text-neutral-500">{detail}</p>}
+    </div>
+  );
+}

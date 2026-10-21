@@ -3,21 +3,40 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { IoBagCheckOutline, IoCloseOutline, IoCubeOutline, IoGridOutline, IoLogOutOutline, IoMenuOutline, IoOpenOutline, IoPeopleOutline } from "react-icons/io5";
+import {
+  IoBagCheckOutline,
+  IoCardOutline,
+  IoChatbubbleEllipsesOutline,
+  IoCloseOutline,
+  IoCubeOutline,
+  IoFolderOpenOutline,
+  IoGridOutline,
+  IoLogOutOutline,
+  IoMailOutline,
+  IoMenuOutline,
+  IoOpenOutline,
+  IoPeopleOutline,
+  IoPricetagsOutline,
+} from "react-icons/io5";
 import { logout } from "../actions";
 import { useOverlay } from "./Dialog";
 
 const nav = [
   { href: "/admin", label: "Dashboard", icon: IoGridOutline },
   { href: "/admin/orders", label: "Orders", icon: IoBagCheckOutline },
+  { href: "/admin/payments", label: "Payments", icon: IoCardOutline },
   { href: "/admin/products", label: "Products", icon: IoCubeOutline },
+  { href: "/admin/categories", label: "Categories", icon: IoFolderOpenOutline },
   { href: "/admin/customers", label: "Customers", icon: IoPeopleOutline },
+  { href: "/admin/reviews", label: "Reviews", icon: IoChatbubbleEllipsesOutline },
+  { href: "/admin/coupons", label: "Coupons", icon: IoPricetagsOutline },
+  { href: "/admin/marketing", label: "Marketing", icon: IoMailOutline },
 ];
 
 const itemClass = "flex items-center gap-3 rounded-lg px-3 py-2 text-sm";
 
 // Full sidebar on desktop; on phones a top bar whose menu button opens the same sidebar as a drawer.
-export function Sidebar({ storeName, toFulfil }: { storeName: string; toFulfil: number }) {
+export function Sidebar({ storeName, toFulfil, refunds }: { storeName: string; toFulfil: number; refunds: number }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
@@ -42,7 +61,7 @@ export function Sidebar({ storeName, toFulfil }: { storeName: string; toFulfil: 
 
   const body = (
     <>
-      <nav aria-label="Admin" className="flex flex-1 flex-col gap-1 px-3">
+      <nav aria-label="Admin" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
         {nav.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
@@ -58,6 +77,12 @@ export function Sidebar({ storeName, toFulfil }: { storeName: string; toFulfil: 
               <span className="ml-auto rounded-full bg-accent px-2 text-xs font-semibold tabular-nums text-white">
                 {toFulfil}
                 <span className="sr-only"> to fulfil</span>
+              </span>
+            )}
+            {href === "/admin/payments" && refunds > 0 && (
+              <span className="ml-auto rounded-full bg-red-600 px-2 text-xs font-semibold tabular-nums text-white">
+                {refunds}
+                <span className="sr-only"> {refunds === 1 ? "refund" : "refunds"} to make</span>
               </span>
             )}
           </Link>
@@ -94,8 +119,8 @@ export function Sidebar({ storeName, toFulfil }: { storeName: string; toFulfil: 
           className="relative grid h-10 w-10 place-items-center rounded-lg text-neutral-700 hover:bg-neutral-100"
         >
           <IoMenuOutline className="h-6 w-6" aria-hidden />
-          <span className="sr-only">Open menu{toFulfil > 0 ? `, ${toFulfil} orders to fulfil` : ""}</span>
-          {toFulfil > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-white" aria-hidden />}
+          <span className="sr-only">Open menu{toFulfil > 0 ? `, ${toFulfil} orders to fulfil` : ""}{refunds > 0 ? `, ${refunds} refunds to make` : ""}</span>
+          {toFulfil + refunds > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-white" aria-hidden />}
         </button>
       </header>
 

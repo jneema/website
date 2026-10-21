@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { reasonFor } from "@/lib/mpesa";
-import { getByCheckoutId, markFailed, markPaid } from "@/lib/orders";
+import { getByCheckoutId, markFailed, markPaid, markUnderpaid } from "@/lib/orders";
 
 type Callback = {
   Body?: {
@@ -44,11 +44,12 @@ export async function POST(req: NextRequest) {
 
   if (cb.ResultCode === 0) {
     const meta = Object.fromEntries((cb.CallbackMetadata?.Item ?? []).map((i) => [i.Name, i.Value]));
+    const receipt = meta.MpesaReceiptNumber ? String(meta.MpesaReceiptNumber) : null;
     if (Number(meta.Amount) >= order.total) {
-      await markPaid(cb.CheckoutRequestID, meta.MpesaReceiptNumber ? String(meta.MpesaReceiptNumber) : null);
+      await markPaid(cb.CheckoutRequestID, receipt, Number(meta.Amount));
     } else {
       console.error("M-Pesa amount mismatch", order.id, meta.Amount, order.total);
-      await markFailed(cb.CheckoutRequestID, "Payment amount didn't match. Please contact us.");
+      await markUnderpaid(cb.CheckoutRequestID, receipt, Number(meta.Amount), order.total);
     }
   } else {
     await markFailed(cb.CheckoutRequestID, reasonFor(cb.ResultCode, cb.ResultDesc));

@@ -1,7 +1,9 @@
 import { statusLabel, type OrderStatus } from "@/lib/order-status";
 import type { ConfirmCopy } from "./Dialog";
 
-const holdsStock = (s: OrderStatus) => s === "paid" || s === "dispatched" || s === "delivered";
+// Orders hold their items from checkout until they're cancelled or expire unpaid.
+const holdsStock = (s: OrderStatus) => s !== "cancelled" && s !== "expired";
+const isPaid = (s: OrderStatus) => s === "paid" || s === "dispatched" || s === "delivered";
 
 /** Confirmation copy for moving an order from one status to another. */
 export function statusConfirm(order: { id: string; name: string; status: OrderStatus }, to: OrderStatus): ConfirmCopy {
@@ -20,7 +22,7 @@ export function statusConfirm(order: { id: string; name: string; status: OrderSt
       return {
         kind: "cancel",
         title: `Cancel order ${order.id}?`,
-        description: `${holdsStock(order.status) ? "The customer has already paid, so refund them on M-Pesa separately." : "The order will be closed."}${stockNote}`,
+        description: `${isPaid(order.status) ? "The customer has already paid, so refund them on M-Pesa separately." : "The order will be closed."}${stockNote}`,
         confirmLabel: "Cancel order",
         dismissLabel: "Keep order",
       };

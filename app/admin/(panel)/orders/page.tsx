@@ -3,7 +3,7 @@ import Link from "next/link";
 import { IoBagCheckOutline, IoChevronForward, IoDownloadOutline } from "react-icons/io5";
 import { formatPrice } from "@/lib/data";
 import { getZone, zones } from "@/lib/delivery";
-import { statusBadge } from "@/lib/order-status";
+import { isFinished, statusBadge } from "@/lib/order-status";
 import { listOrders, orderSorts, statusCounts, statuses, statusLabel, type OrderStatus } from "@/lib/orders";
 import { displayPhone } from "@/lib/validation";
 import { updateStatus } from "../../actions";
@@ -34,12 +34,12 @@ type Props = { searchParams: Promise<Params> };
 export default async function OrdersPage({ searchParams }: Props) {
   const params = await searchParams;
   const { q, zone, since } = params;
-  // No status means "to fulfil" unless searching; "all" shows everything.
-  const status = params.status ?? (q ? "all" : "todo");
+  // Everything by default, finished orders greyed out; "To fulfil" narrows to paid + out for delivery.
+  const status = params.status ?? "all";
   const sort = (params.sort && params.sort in orderSorts ? params.sort : "date") as keyof typeof orderSorts;
   const dir = params.dir === "asc" ? "asc" : "desc";
   const view = { ...params };
-  const defaultStatus = q ? "all" : "todo";
+  const defaultStatus = "all";
 
   const [orders, counts] = await Promise.all([
     listOrders({
@@ -107,8 +107,9 @@ export default async function OrdersPage({ searchParams }: Props) {
               <tbody className="divide-y divide-neutral-100">
                 {orders.map((o) => {
                   const next = nextStep[o.status];
+                  const done = isFinished(o.status);
                   return (
-                    <tr key={o.id} className="hover:bg-neutral-50">
+                    <tr key={o.id} className={`transition hover:bg-neutral-50 ${done ? "opacity-55 hover:opacity-100" : ""}`}>
                       <td className={tdClass}>
                         <Link href={`/admin/orders/${o.id}`} className="font-mono font-semibold hover:underline">{o.id}</Link>
                         <p className="text-xs text-neutral-500">{fmtDateTime(o.created_at)}</p>
@@ -127,6 +128,7 @@ export default async function OrdersPage({ searchParams }: Props) {
                       </td>
                       <td className={tdClass}>
                         <span className={`${badge} ${statusBadge[o.status]}`}>{statusLabel[o.status]}</span>
+                        {o.discount > 0 && <p className="mt-1 text-xs text-neutral-500">Coupon {o.coupon_code}</p>}
                       </td>
                       <td className={`${tdClass} w-px`}>
                         <div className="flex items-center gap-1">
@@ -155,7 +157,7 @@ export default async function OrdersPage({ searchParams }: Props) {
           </div>
         ) : (
           <Empty icon={IoBagCheckOutline}>
-            {q ? `No orders match “${q}”.` : status === "todo" && !chips.length ? "All caught up — nothing to fulfil." : "No orders match these filters."}
+            {q ? `No orders match “${q}”.` : status === "todo" && chips.length === 1 ? "All caught up — nothing to fulfil." : total === 0 ? "No orders yet." : "No orders match these filters."}
           </Empty>
         )}
       </Card>

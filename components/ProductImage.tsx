@@ -27,7 +27,7 @@ export function ProductImage({ product, sizes, priority, className = "", size = 
         className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-neutral-100 to-neutral-200 text-neutral-400"
       >
         <CategoryIcon
-          slug={product.category}
+          icon={product.categoryIcon}
           className={size === "sm" ? "h-7 w-7" : size === "lg" ? "h-20 w-20" : "h-12 w-12"}
         />
         {size !== "sm" && (
@@ -51,7 +51,7 @@ export function ProductImage({ product, sizes, priority, className = "", size = 
       priority={priority}
       // Uploads (/api/images/…) and picsum go through the optimizer; other pasted
       // URLs are shown as-is, since next.config only allows known hosts.
-      unoptimized={!src.startsWith("/") && !src.startsWith("https://picsum.photos/")}
+      unoptimized={!src.startsWith("/") && !/^https:\/\/(picsum\.photos|[\w-]+\.supabase\.co)\//.test(src)}
       onError={() => setFailed(src)}
       className={`object-cover ${className}`}
     />

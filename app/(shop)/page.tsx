@@ -6,10 +6,11 @@ import { discount } from "@/components/Price";
 import { ProductImage } from "@/components/ProductImage";
 import { TrustBar } from "@/components/TrustBar";
 import { getProducts } from "@/lib/catalog";
-import { categories, formatPrice } from "@/lib/data";
+import { getCategories } from "@/lib/categories";
+import { formatPrice } from "@/lib/data";
 
 export default async function Home() {
-  const products = await getProducts();
+  const [products, categories] = await Promise.all([getProducts(), getCategories()]);
   const tagged = (tag: string) => products.filter((p) => p.tags?.includes(tag));
   const byCategory = (slug: string) => products.filter((p) => p.category === slug);
   // Hero: the priciest best seller in stock that has a photo.
@@ -54,7 +55,7 @@ export default async function Home() {
       </section>
 
       <TrustBar />
-      <CategoryTiles products={products} />
+      <CategoryTiles categories={categories} products={products} />
       <ProductGrid title="Best sellers" subtitle="What everyone's buying this week" products={tagged("best-seller")} limit={4} />
 
       {sale.length > 0 && <section className="flex flex-col items-start justify-between gap-4 rounded-3xl bg-accent p-6 text-white sm:flex-row sm:items-center sm:p-10">

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IoCartOutline, IoGridOutline, IoHomeOutline, IoPricetagOutline, IoBagCheckOutline } from "react-icons/io5";
+import { IoCartOutline, IoGridOutline, IoHomeOutline, IoPersonOutline, IoPricetagOutline } from "react-icons/io5";
 import { useCart } from "./CartProvider";
 
 const links = [
   { href: "/", label: "Home", icon: IoHomeOutline },
   { href: "/category/all", label: "Shop", icon: IoGridOutline },
   { href: "/category/sale", label: "Deals", icon: IoPricetagOutline },
-  { href: "/orders", label: "Orders", icon: IoBagCheckOutline },
+  { href: "/account", label: "Account", icon: IoPersonOutline },
   { href: "/cart", label: "Cart", icon: IoCartOutline },
 ];
 

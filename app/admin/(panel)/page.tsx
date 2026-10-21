@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { IoArrowForward, IoBarChartOutline, IoCubeOutline, IoWarningOutline } from "react-icons/io5";
+import { IoAlertCircleOutline, IoArrowForward, IoBarChartOutline, IoCubeOutline, IoWarningOutline } from "react-icons/io5";
 import { formatPrice } from "@/lib/data";
 import { getZone } from "@/lib/delivery";
 import { dailySales, lowStock, ranges, salesByZone, summary, topProducts } from "@/lib/insights";
 import { statusCounts } from "@/lib/orders";
+import { refundsNeeded } from "@/lib/payments";
 import { Delta, HBarChart, RevenueChart, StatTile } from "../_components/charts";
 import { fmtCompact } from "../_components/format";
 import { Card, Empty, PageHeader, Tabs } from "../_components/ui";
@@ -18,19 +19,21 @@ export default async function Dashboard({ searchParams }: Props) {
   const range = ranges.find((r) => String(r.days) === param) ?? ranges[1];
   const { days, label: period } = range;
 
-  const [{ current: now, previous: before }, daily, top, zones, stock, counts] = await Promise.all([
+  const [{ current: now, previous: before }, daily, top, zones, stock, counts, refunds] = await Promise.all([
     summary(days),
     dailySales(days),
     topProducts(days),
     salesByZone(days),
     lowStock(),
     statusCounts(),
+    refundsNeeded(),
   ]);
 
   const aov = (t: typeof now) => (t.orders ? Math.round(t.revenue / t.orders) : 0);
 
   // Only what needs doing right now; hidden when there's nothing.
   const todo = [
+    { n: refunds, icon: IoAlertCircleOutline, tone: "bg-red-50 text-red-600", text: (n: number) => `${n === 1 ? "payment" : "payments"} to refund`, href: "/admin/payments?refund=needed" },
     { n: counts.paid ?? 0, icon: IoCubeOutline, tone: "bg-sky-50 text-sky-600", text: (n: number) => `paid ${n === 1 ? "order" : "orders"} to dispatch`, href: "/admin/orders?status=paid" },
     { n: stock.length, icon: IoWarningOutline, tone: "bg-amber-50 text-amber-600", text: (n: number) => `${n === 1 ? "product" : "products"} low on stock`, href: "/admin/products?visible=active&sort=stock&dir=asc" },
   ].filter((t) => t.n > 0);
@@ -42,7 +45,7 @@ export default async function Dashboard({ searchParams }: Props) {
       </PageHeader>
 
       {todo.length > 0 && (
-        <div className={`grid gap-3 ${todo.length > 1 ? "sm:grid-cols-2" : ""}`}>
+        <div className={`grid gap-3 ${todo.length > 1 ? "sm:grid-cols-2" : ""} ${todo.length > 2 ? "xl:grid-cols-3" : ""}`}>
           {todo.map((t) => (
             <Link
               key={t.href}

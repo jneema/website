@@ -5,12 +5,15 @@ import { Field } from "@/components/Field";
 import { PageHeader } from "@/components/PageHeader";
 import { ValidatedForm } from "@/components/ValidatedForm";
 import { getOrder, orderUrl } from "@/lib/orders";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "Track your order" };
 
 async function track(form: FormData) {
   "use server";
+  // Stops anyone guessing order numbers for a phone.
+  if (!(await rateLimit(`track:${await clientIp()}`, 15, 900)).ok) redirect("/track?error=busy");
   const id = String(form.get("order") ?? "").trim().toUpperCase();
   const phone = normalizePhone(String(form.get("phone") ?? ""));
   const order = id && phone ? await getOrder(id) : undefined;
@@ -27,7 +30,11 @@ export default async function TrackPage({ searchParams }: { searchParams: Promis
         <p className="text-sm text-neutral-600">Enter the order number from your confirmation and the phone number you paid with.</p>
         <Field label="Order number" name="order" rule="order" placeholder="SCXXXXXXXX" autoCapitalize="characters" required />
         <Field label="Phone number" name="phone" rule="phone" type="tel" inputMode="tel" placeholder="0712 345 678" required />
-        {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">We couldn&apos;t find an order with those details.</p>}
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+            {error === "busy" ? "Too many searches. Please wait a few minutes and try again." : "We couldn't find an order with those details."}
+          </p>
+        )}
         <button className="flex items-center justify-center gap-2 rounded-xl bg-accent py-3 font-semibold text-white hover:brightness-110">
           <IoSearchOutline className="h-4 w-4" aria-hidden /> Find my order
         </button>

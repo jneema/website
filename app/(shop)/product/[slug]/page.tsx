@@ -8,10 +8,12 @@ import {
 } from "react-icons/io5";
 import { AddToCart } from "@/components/AddToCart";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { ExpandableText } from "@/components/ExpandableText";
 import { discount, Price } from "@/components/Price";
 import { ProductGrid } from "@/components/ProductGrid";
 import { ProductImage } from "@/components/ProductImage";
 import { ProductReviews } from "@/components/ProductReviews";
+import { ScrollLink } from "@/components/ScrollLink";
 import { Stars } from "@/components/Stars";
 import { WishlistButton } from "@/components/WishlistProvider";
 import { byCategory, getProduct } from "@/lib/catalog";
@@ -40,6 +42,13 @@ export default async function ProductPage({ params }: Props) {
   const related = (await byCategory(product.category)).filter(
     (p) => p.slug !== slug,
   );
+  const description = product.description?.trim();
+  const stock =
+    product.stock === 0
+      ? { label: "Out of stock", tone: "bg-neutral-100 text-neutral-600" }
+      : product.stock <= 5
+        ? { label: `Only ${product.stock} left`, tone: "bg-red-50 text-red-700" }
+        : { label: "In stock", tone: "bg-emerald-50 text-emerald-700" };
   const perks = [
     {
       icon: IoCarOutline,
@@ -75,7 +84,7 @@ export default async function ProductPage({ params }: Props) {
       />
 
       <div className="-mt-4 grid gap-8 sm:-mt-6 lg:grid-cols-2 lg:gap-14">
-        <div className="relative aspect-square overflow-hidden rounded-3xl border border-neutral-200 bg-neutral-100">
+        <div className="relative aspect-square overflow-hidden rounded-3xl border border-neutral-200 bg-neutral-100 lg:sticky lg:top-40 lg:self-start">
           <ProductImage
             product={product}
             priority
@@ -90,57 +99,69 @@ export default async function ProductPage({ params }: Props) {
         </div>
 
         <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <p className="text-sm font-medium uppercase tracking-wide text-accent">
               {category.name}
             </p>
             <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">
               {product.name}
             </h1>
-            {product.rating && (
-              <a
-                href="#reviews"
-                className="flex w-fit items-center gap-2 text-sm text-neutral-600 hover:underline"
+            {product.rating ? (
+              <ScrollLink
+                to="reviews"
+                className="flex w-fit items-center gap-2 text-sm text-neutral-600 hover:text-neutral-900"
               >
-                <Stars value={product.rating.average} />{" "}
-                {product.rating.average.toFixed(1)} · {product.rating.count}{" "}
-                {product.rating.count === 1 ? "review" : "reviews"}
-              </a>
+                <Stars value={product.rating.average} />
+                <span className="font-medium text-neutral-900">
+                  {product.rating.average.toFixed(1)}
+                </span>
+                <span className="underline-offset-2 hover:underline">
+                  {product.rating.count}{" "}
+                  {product.rating.count === 1 ? "review" : "reviews"}
+                </span>
+              </ScrollLink>
+            ) : (
+              <p className="flex items-center gap-2 text-sm text-neutral-500">
+                <Stars value={0} className="h-4 w-4 opacity-50" />
+                No reviews yet
+              </p>
             )}
-            <Price product={product} large />
-            <p
-              className={`text-sm font-medium ${product.stock === 0 ? "text-neutral-500" : product.stock <= 5 ? "text-red-600" : "text-emerald-600"}`}
-            >
-              {product.stock === 0
-                ? "Currently out of stock"
-                : product.stock <= 5
-                  ? `Hurry — only ${product.stock} left`
-                  : "In stock, ready to ship"}
-            </p>
           </div>
 
-          {product.description && (
-            <p className="whitespace-pre-line leading-relaxed text-neutral-600">
-              {product.description}
-            </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Price product={product} large />
+            <span
+              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${stock.tone}`}
+            >
+              {stock.label}
+            </span>
+          </div>
+
+          <AddToCart
+            product={product}
+            large
+            side={
+              <WishlistButton slug={product.slug} name={product.name} large />
+            }
+          />
+
+          {description && (
+            <section className="flex flex-col gap-2 border-t border-neutral-200 pt-6">
+              <h2 className="text-sm font-semibold">Description</h2>
+              <ExpandableText text={description} className="text-neutral-600" />
+            </section>
           )}
 
-          <div className="flex flex-col gap-3 border-y border-neutral-200 py-6">
-            <AddToCart product={product} large />
-            <div className="w-fit">
-              <WishlistButton slug={product.slug} name={product.name} large />
-            </div>
-          </div>
-
-          <ul className="grid gap-4 sm:grid-cols-2">
+          {/* 1px gaps over a grey background draw the dividers. */}
+          <ul className="grid gap-px overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-200 sm:grid-cols-2">
             {perks.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
-                  <Icon className="h-5 w-5" aria-hidden />
-                </span>
+              <li key={title} className="flex gap-3 bg-white p-4">
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden />
                 <div>
                   <p className="text-sm font-semibold">{title}</p>
-                  <p className="text-xs text-neutral-500">{text}</p>
+                  <p className="text-xs leading-relaxed text-neutral-500">
+                    {text}
+                  </p>
                 </div>
               </li>
             ))}

@@ -24,7 +24,7 @@ export function ReviewForm({
   return (
     <form
       action={action}
-      className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-5"
+      className="flex flex-col gap-3"
     >
       <h3 className="font-semibold">
         {existing ? "Update your review" : "Write a review"}

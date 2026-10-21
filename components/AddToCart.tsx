@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   IoAdd,
   IoArrowForward,
@@ -16,7 +16,8 @@ import { formatPrice, type Product } from "@/lib/data";
 // "Add to cart", which becomes a quantity control once the chosen option is in
 // the cart, so the button always shows what's in there (on the product page,
 // with a "Go to cart" button beside it). `side` sits next to it, e.g. the
-// save-for-later button.
+// save-for-later button. On phones, the product page also gets a floating cart
+// button (above the WhatsApp one) once the main button has scrolled away.
 export function AddToCart({
   product,
   large,
@@ -33,8 +34,26 @@ export function AddToCart({
   );
   const height = large ? "h-12" : "h-9 text-xs sm:text-sm";
 
+  // Whether the main button has scrolled up out of view (product page only).
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [scrolledPast, setScrolledPast] = useState(false);
+  const [toast, setToast] = useState(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!large || !el) return;
+    const observer = new IntersectionObserver(([e]) =>
+      setScrolledPast(!e.isIntersecting && e.boundingClientRect.top < 0),
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      clearTimeout(toastTimer.current);
+    };
+  }, [large]);
+
   const row = (main: React.ReactNode) => (
-    <div className="flex gap-2">
+    <div ref={rowRef} className="flex gap-2">
       <div className="min-w-0 flex-1">{main}</div>
       {side}
     </div>
@@ -50,6 +69,9 @@ export function AddToCart({
       </button>,
     );
   }
+
+  const fab =
+    "relative grid h-14 w-14 place-items-center rounded-full bg-accent text-white shadow-lg transition hover:scale-105 active:scale-95";
 
   const step =
     "grid aspect-square h-full shrink-0 place-items-center rounded-md transition disabled:opacity-30 disabled:hover:bg-transparent";
@@ -161,6 +183,48 @@ export function AddToCart({
         ) : (
           stepper(line.qty)
         ),
+      )}
+
+      {large && scrolledPast && (
+        <div className="fixed bottom-38 right-4 z-20 animate-pop-in md:hidden">
+          {toast && (
+            <span role="status" className="absolute right-16 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white shadow-lg">
+              Added to cart
+            </span>
+          )}
+          {line ? (
+            <Link
+              href="/cart"
+              aria-label={`Go to cart (${line.qty} of ${product.name})`}
+              className={fab}
+            >
+              <IoCartOutline className="h-7 w-7" aria-hidden />
+              <span
+                key={line.qty}
+                className="absolute -right-1 -top-1 grid h-6 min-w-6 animate-bump place-items-center rounded-full bg-white px-1 text-xs font-bold tabular-nums text-accent shadow ring-2 ring-accent"
+              >
+                {line.qty}
+              </span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                add(product.slug, variant);
+                setToast(true);
+                clearTimeout(toastTimer.current);
+                toastTimer.current = setTimeout(() => setToast(false), 1800);
+              }}
+              aria-label={`Add ${product.name} to cart`}
+              className={fab}
+            >
+              <IoCartOutline className="h-7 w-7" aria-hidden />
+              <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-white text-accent shadow ring-2 ring-accent">
+                <IoAdd className="h-4 w-4" aria-hidden />
+              </span>
+            </button>
+          )}
+        </div>
       )}
 
       {large && line && (

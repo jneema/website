@@ -14,7 +14,8 @@ export function DeleteButton({ slug, name }: { slug: string; name: string }) {
       confirm={{
         kind: "delete",
         title: `Delete “${name}”?`,
-        description: "It will be removed from the store for good. Past orders keep their details. To take it down for a while, untick “Show in store” instead.",
+        description:
+          "It will be removed from the store for good. Past orders keep their details. To take it down for a while, untick “Show in store” instead.",
         confirmLabel: "Delete product",
       }}
     >

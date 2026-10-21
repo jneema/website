@@ -1,7 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { reasonFor } from "@/lib/mpesa";
-import { getByCheckoutId, markFailed, markPaid, markUnderpaid } from "@/lib/orders";
+import {
+  getByCheckoutId,
+  markFailed,
+  markPaid,
+  markUnderpaid,
+} from "@/lib/orders";
 
 type Callback = {
   Body?: {
@@ -28,8 +33,10 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const cb = ((await req.json().catch(() => null)) as Callback | null)?.Body?.stkCallback;
-  if (!cb?.CheckoutRequestID) return Response.json({ error: "Bad request" }, { status: 400 });
+  const cb = ((await req.json().catch(() => null)) as Callback | null)?.Body
+    ?.stkCallback;
+  if (!cb?.CheckoutRequestID)
+    return Response.json({ error: "Bad request" }, { status: 400 });
 
   let order = await getByCheckoutId(cb.CheckoutRequestID);
   if (!order) {
@@ -38,21 +45,42 @@ export async function POST(req: NextRequest) {
     order = await getByCheckoutId(cb.CheckoutRequestID);
   }
   if (!order) {
-    console.error("M-Pesa callback for unknown CheckoutRequestID", cb.CheckoutRequestID, cb.ResultCode);
+    console.error(
+      "M-Pesa callback for unknown CheckoutRequestID",
+      cb.CheckoutRequestID,
+      cb.ResultCode,
+    );
     return ack();
   }
 
   if (cb.ResultCode === 0) {
-    const meta = Object.fromEntries((cb.CallbackMetadata?.Item ?? []).map((i) => [i.Name, i.Value]));
-    const receipt = meta.MpesaReceiptNumber ? String(meta.MpesaReceiptNumber) : null;
+    const meta = Object.fromEntries(
+      (cb.CallbackMetadata?.Item ?? []).map((i) => [i.Name, i.Value]),
+    );
+    const receipt = meta.MpesaReceiptNumber
+      ? String(meta.MpesaReceiptNumber)
+      : null;
     if (Number(meta.Amount) >= order.total) {
       await markPaid(cb.CheckoutRequestID, receipt, Number(meta.Amount));
     } else {
-      console.error("M-Pesa amount mismatch", order.id, meta.Amount, order.total);
-      await markUnderpaid(cb.CheckoutRequestID, receipt, Number(meta.Amount), order.total);
+      console.error(
+        "M-Pesa amount mismatch",
+        order.id,
+        meta.Amount,
+        order.total,
+      );
+      await markUnderpaid(
+        cb.CheckoutRequestID,
+        receipt,
+        Number(meta.Amount),
+        order.total,
+      );
     }
   } else {
-    await markFailed(cb.CheckoutRequestID, reasonFor(cb.ResultCode, cb.ResultDesc));
+    await markFailed(
+      cb.CheckoutRequestID,
+      reasonFor(cb.ResultCode, cb.ResultDesc),
+    );
   }
   return ack();
 }

@@ -16,7 +16,10 @@ export default async function CouponsPage() {
   const now = new Date();
   return (
     <>
-      <PageHeader title="Coupons" description="Promo codes shoppers enter at checkout. Discounts apply to items, not delivery." />
+      <PageHeader
+        title="Coupons"
+        description="Promo codes shoppers enter at checkout. Discounts apply to items, not delivery."
+      />
       <Card title="New coupon">
         <CouponForm />
       </Card>
@@ -38,23 +41,53 @@ export default async function CouponsPage() {
                 {coupons.map((c) => {
                   const expired = c.expires_at && new Date(c.expires_at) <= now;
                   const usedUp = c.max_uses !== null && c.uses >= c.max_uses;
-                  const [label, color] = !c.active ? ["Off", tone.neutral] : expired ? ["Expired", tone.neutral] : usedUp ? ["Used up", tone.amber] : ["Active", tone.green];
+                  const [label, color] = !c.active
+                    ? ["Off", tone.neutral]
+                    : expired
+                      ? ["Expired", tone.neutral]
+                      : usedUp
+                        ? ["Used up", tone.amber]
+                        : ["Active", tone.green];
                   return (
-                    <tr key={c.code} className={!c.active || expired ? "text-neutral-500" : ""}>
-                      <td className={`${tdClass} font-mono font-semibold`}>{c.code}</td>
+                    <tr
+                      key={c.code}
+                      className={!c.active || expired ? "text-neutral-500" : ""}
+                    >
+                      <td className={`${tdClass} font-mono font-semibold`}>
+                        {c.code}
+                      </td>
                       <td className={tdClass}>
                         {describeCoupon(c)}
-                        {c.once_per_customer && <p className="text-xs text-neutral-500">Once per customer</p>}
+                        {c.once_per_customer && (
+                          <p className="text-xs text-neutral-500">
+                            Once per customer
+                          </p>
+                        )}
                       </td>
-                      <td className={`${tdClass} tabular-nums`}>{c.uses}{c.max_uses !== null && ` / ${c.max_uses}`}</td>
-                      <td className={tdClass}>{c.expires_at ? fmtDate(c.expires_at) : "Never"}</td>
-                      <td className={tdClass}><span className={`${badge} ${color}`}>{label}</span></td>
+                      <td className={`${tdClass} tabular-nums`}>
+                        {c.uses}
+                        {c.max_uses !== null && ` / ${c.max_uses}`}
+                      </td>
+                      <td className={tdClass}>
+                        {c.expires_at ? fmtDate(c.expires_at) : "Never"}
+                      </td>
+                      <td className={tdClass}>
+                        <span className={`${badge} ${color}`}>{label}</span>
+                      </td>
                       <td className={tdClass}>
                         <div className="flex gap-2">
                           <form action={toggleCoupon}>
                             <input type="hidden" name="code" value={c.code} />
-                            <input type="hidden" name="active" value={String(!c.active)} />
-                            <button className={`${buttonClass.secondary} whitespace-nowrap px-3 py-1.5 text-xs`}>{c.active ? "Turn off" : "Turn on"}</button>
+                            <input
+                              type="hidden"
+                              name="active"
+                              value={String(!c.active)}
+                            />
+                            <button
+                              className={`${buttonClass.secondary} whitespace-nowrap px-3 py-1.5 text-xs`}
+                            >
+                              {c.active ? "Turn off" : "Turn on"}
+                            </button>
                           </form>
                           <ConfirmAction
                             action={removeCoupon}
@@ -62,7 +95,9 @@ export default async function CouponsPage() {
                             confirm={{
                               kind: "delete",
                               title: `Delete ${c.code}?`,
-                              description: c.uses ? "It's been used, so it'll be turned off instead and kept for order history." : "Shoppers won't be able to use it.",
+                              description: c.uses
+                                ? "It's been used, so it'll be turned off instead and kept for order history."
+                                : "Shoppers won't be able to use it.",
                               confirmLabel: "Delete",
                             }}
                             className={`${buttonClass.danger} px-3 py-1.5 text-xs`}
@@ -78,7 +113,9 @@ export default async function CouponsPage() {
             </table>
           </div>
         ) : (
-          <Empty icon={IoPricetagsOutline}>No coupons yet. Create one above, then share the code.</Empty>
+          <Empty icon={IoPricetagsOutline}>
+            No coupons yet. Create one above, then share the code.
+          </Empty>
         )}
       </Card>
     </>

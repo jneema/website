@@ -1,7 +1,14 @@
 import { query } from "./db";
 import { stkQuery } from "./mpesa";
 import { sendCheckoutReminders } from "./notify";
-import { expireUnpaid, markFailed, markPaid, stalePendingOrders, touchChecked, type Order } from "./orders";
+import {
+  expireUnpaid,
+  markFailed,
+  markPaid,
+  stalePendingOrders,
+  touchChecked,
+  type Order,
+} from "./orders";
 import type { PaymentStatus, RefundStatus } from "./payment-status";
 
 // How long an STK prompt can stay unanswered before we give up on it. Marking it failed
@@ -14,15 +21,23 @@ const EXPIRES_MS = 15 * 60_000;
  */
 export async function checkPayment(order: Order) {
   const { checkout_request_id: id } = order;
-  const fresh = order.checked_at && Date.now() - new Date(order.checked_at).getTime() < 8000;
+  const fresh =
+    order.checked_at &&
+    Date.now() - new Date(order.checked_at).getTime() < 8000;
   if (order.status !== "pending_payment" || !id || fresh) return;
 
   await touchChecked(order.id);
   try {
     const result = await stkQuery(id);
     if (result.state === "paid") await markPaid(id, null);
-    if (result.state === "failed") await markFailed(id, result.reason ?? "Payment failed.");
-    if (result.state === "pending" && Date.now() - new Date(order.payment_started_at ?? order.created_at).getTime() > EXPIRES_MS) {
+    if (result.state === "failed")
+      await markFailed(id, result.reason ?? "Payment failed.");
+    if (
+      result.state === "pending" &&
+      Date.now() -
+        new Date(order.payment_started_at ?? order.created_at).getTime() >
+        EXPIRES_MS
+    ) {
       await markFailed(id, "The M-Pesa prompt expired. Please try again.");
     }
   } catch (e) {
@@ -68,7 +83,15 @@ export type Payment = {
 const SINCE = `created_at >= now() - make_interval(days => $1)`;
 
 export async function paymentSummary(days: number) {
-  const [row] = await query<{ attempts: number; paid: number; failed: number; pending: number; collected: number; refunds: number; refund_amount: number }>(
+  const [row] = await query<{
+    attempts: number;
+    paid: number;
+    failed: number;
+    pending: number;
+    collected: number;
+    refunds: number;
+    refund_amount: number;
+  }>(
     `select count(*)::int as attempts,
             count(*) filter (where status = 'paid')::int as paid,
             count(*) filter (where status = 'failed')::int as failed,
@@ -104,12 +127,26 @@ export async function failureReasons(days: number) {
   );
 }
 
-export async function listPayments({ status, refund, q, days, limit = 200 }: { status?: PaymentStatus; refund?: RefundStatus; q?: string; days?: number; limit?: number }) {
+export async function listPayments({
+  status,
+  refund,
+  q,
+  days,
+  limit = 200,
+}: {
+  status?: PaymentStatus;
+  refund?: RefundStatus;
+  q?: string;
+  days?: number;
+  limit?: number;
+}) {
   const where: string[] = [];
   const params: unknown[] = [];
   if (days) {
     params.push(days);
-    where.push(`p.created_at >= now() - make_interval(days => $${params.length})`);
+    where.push(
+      `p.created_at >= now() - make_interval(days => $${params.length})`,
+    );
   }
   if (status) {
     params.push(status);
@@ -120,9 +157,16 @@ export async function listPayments({ status, refund, q, days, limit = 200 }: { s
     where.push(`p.refund_status = $${params.length}`);
   }
   if (q) {
-    params.push(`%${q.replace(/[\\%_]/g, "\\$&")}%`, /^[\d\s+]{3,}$/.test(q) ? q.replace(/\D/g, "").replace(/^(254|0)/, "") : null);
+    params.push(
+      `%${q.replace(/[\\%_]/g, "\\$&")}%`,
+      /^[\d\s+]{3,}$/.test(q)
+        ? q.replace(/\D/g, "").replace(/^(254|0)/, "")
+        : null,
+    );
     const [text, phone] = [`$${params.length - 1}`, `$${params.length}`];
-    where.push(`(p.order_id ilike ${text} or p.receipt ilike ${text} or o.name ilike ${text} or (${phone}::text is not null and p.phone like '%' || ${phone} || '%'))`);
+    where.push(
+      `(p.order_id ilike ${text} or p.receipt ilike ${text} or o.name ilike ${text} or (${phone}::text is not null and p.phone like '%' || ${phone} || '%'))`,
+    );
   }
   params.push(limit);
   return query<Payment>(
@@ -133,13 +177,21 @@ export async function listPayments({ status, refund, q, days, limit = 200 }: { s
 }
 
 export const orderPayments = (orderId: string) =>
-  query<Payment>(`select p.*, null as customer from payments p where order_id = $1 order by created_at`, [orderId]);
+  query<Payment>(
+    `select p.*, null as customer from payments p where order_id = $1 order by created_at`,
+    [orderId],
+  );
 
 export async function refundsNeeded() {
-  const [row] = await query<{ n: number }>(`select count(*)::int as n from payments where refund_status = 'needed'`);
+  const [row] = await query<{ n: number }>(
+    `select count(*)::int as n from payments where refund_status = 'needed'`,
+  );
   return row.n;
 }
 
 export async function markRefunded(checkoutRequestId: string) {
-  await query(`update payments set refund_status = 'refunded', updated_at = now() where checkout_request_id = $1 and refund_status = 'needed'`, [checkoutRequestId]);
+  await query(
+    `update payments set refund_status = 'refunded', updated_at = now() where checkout_request_id = $1 and refund_status = 'needed'`,
+    [checkoutRequestId],
+  );
 }

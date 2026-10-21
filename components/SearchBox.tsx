@@ -1,9 +1,18 @@
 import { IoSearchOutline } from "react-icons/io5";
 
-export function SearchBox({ className = "", defaultValue }: { className?: string; defaultValue?: string }) {
+export function SearchBox({
+  className = "",
+  defaultValue,
+}: {
+  className?: string;
+  defaultValue?: string;
+}) {
   return (
     <form action="/search" role="search" className={`relative ${className}`}>
-      <IoSearchOutline className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" aria-hidden />
+      <IoSearchOutline
+        className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
+        aria-hidden
+      />
       <input
         name="q"
         type="search"

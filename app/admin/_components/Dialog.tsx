@@ -15,13 +15,18 @@ import { buttonClass } from "./ui";
 // Custom modal and the shared confirmation dialog used by every admin action
 // that needs a second look. No native <dialog> or confirm().
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /**
  * Behaviour shared by every overlay (modal, mobile drawer): traps focus inside the panel,
  * closes on Escape, locks page scroll and restores focus to the opener on close.
  */
-export function useOverlay(open: boolean, panel: React.RefObject<HTMLElement | null>, onClose: () => void) {
+export function useOverlay(
+  open: boolean,
+  panel: React.RefObject<HTMLElement | null>,
+  onClose: () => void,
+) {
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -31,8 +36,14 @@ export function useOverlay(open: boolean, panel: React.RefObject<HTMLElement | n
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     // Focus the element marked data-autofocus, else the first focusable one.
-    const items = () => [...(panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
-    (panel.current?.querySelector<HTMLElement>("[data-autofocus]") ?? items()[0] ?? panel.current)?.focus();
+    const items = () => [
+      ...(panel.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []),
+    ];
+    (
+      panel.current?.querySelector<HTMLElement>("[data-autofocus]") ??
+      items()[0] ??
+      panel.current
+    )?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -81,7 +92,11 @@ export function Modal({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 animate-fade-in bg-neutral-900/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+      <div
+        className="absolute inset-0 animate-fade-in bg-neutral-900/40 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-hidden
+      />
       <div
         ref={panel}
         role="dialog"
@@ -98,11 +113,26 @@ export function Modal({
 }
 
 const tones = {
-  danger: { icon: "bg-red-50 text-red-600", button: "bg-red-600 hover:bg-red-700" },
-  warning: { icon: "bg-amber-50 text-amber-600", button: "bg-amber-600 hover:bg-amber-700" },
-  info: { icon: "bg-blue-50 text-blue-600", button: "bg-blue-600 hover:bg-blue-700" },
-  success: { icon: "bg-emerald-50 text-emerald-600", button: "bg-emerald-600 hover:bg-emerald-700" },
-  neutral: { icon: "bg-neutral-100 text-neutral-700", button: "bg-neutral-900 hover:bg-neutral-700" },
+  danger: {
+    icon: "bg-red-50 text-red-600",
+    button: "bg-red-600 hover:bg-red-700",
+  },
+  warning: {
+    icon: "bg-amber-50 text-amber-600",
+    button: "bg-amber-600 hover:bg-amber-700",
+  },
+  info: {
+    icon: "bg-blue-50 text-blue-600",
+    button: "bg-blue-600 hover:bg-blue-700",
+  },
+  success: {
+    icon: "bg-emerald-50 text-emerald-600",
+    button: "bg-emerald-600 hover:bg-emerald-700",
+  },
+  neutral: {
+    icon: "bg-neutral-100 text-neutral-700",
+    button: "bg-neutral-900 hover:bg-neutral-700",
+  },
 };
 
 /** Icon and colour per kind of action, so the same action always looks the same. */
@@ -135,22 +165,44 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   dismissLabel = "Cancel",
-}: ConfirmCopy & { open: boolean; onClose: () => void; onConfirm: () => void; pending?: boolean }) {
+}: ConfirmCopy & {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  pending?: boolean;
+}) {
   const id = useId();
   const { tone, icon: Icon } = confirmKinds[kind];
   return (
-    <Modal open={open} onClose={pending ? () => {} : onClose} labelledBy={`${id}-title`} describedBy={`${id}-desc`}>
+    <Modal
+      open={open}
+      onClose={pending ? () => {} : onClose}
+      labelledBy={`${id}-title`}
+      describedBy={`${id}-desc`}
+    >
       <div className="flex flex-col items-center gap-4 px-6 pb-5 pt-7 text-center">
-        <span className={`grid h-12 w-12 place-items-center rounded-full ${tones[tone].icon}`}>
+        <span
+          className={`grid h-12 w-12 place-items-center rounded-full ${tones[tone].icon}`}
+        >
           <Icon className="h-6 w-6" aria-hidden />
         </span>
         <div className="flex flex-col gap-1.5">
-          <h2 id={`${id}-title`} className="text-base font-semibold">{title}</h2>
-          <div id={`${id}-desc`} className="text-sm text-neutral-500">{description}</div>
+          <h2 id={`${id}-title`} className="text-base font-semibold">
+            {title}
+          </h2>
+          <div id={`${id}-desc`} className="text-sm text-neutral-500">
+            {description}
+          </div>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 rounded-b-xl border-t border-neutral-100 bg-neutral-50 px-6 py-3">
-        <button type="button" data-autofocus onClick={onClose} disabled={pending} className={buttonClass.secondary}>
+        <button
+          type="button"
+          data-autofocus
+          onClick={onClose}
+          disabled={pending}
+          className={buttonClass.secondary}
+        >
           {dismissLabel}
         </button>
         <button
@@ -198,10 +250,22 @@ export function ConfirmAction({
 
   return (
     <>
-      <button type="button" aria-label={label} aria-haspopup="dialog" onClick={() => setOpen(true)} className={className}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className={className}
+      >
         {children}
       </button>
-      <ConfirmDialog {...confirm} open={open} pending={pending} onClose={() => setOpen(false)} onConfirm={run} />
+      <ConfirmDialog
+        {...confirm}
+        open={open}
+        pending={pending}
+        onClose={() => setOpen(false)}
+        onConfirm={run}
+      />
     </>
   );
 }

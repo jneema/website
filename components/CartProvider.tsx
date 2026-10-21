@@ -82,7 +82,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const count = items.reduce((n, i) => n + i.qty, 0);
 
   return (
-    <CartContext.Provider value={{ items, count, add, setQty, merge, zoneId, setZone, clear }}>{children}</CartContext.Provider>
+    <CartContext.Provider
+      value={{ items, count, add, setQty, merge, zoneId, setZone, clear }}
+    >
+      {children}
+    </CartContext.Provider>
   );
 }
 

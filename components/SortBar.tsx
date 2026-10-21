@@ -8,7 +8,13 @@ const options = [
 ];
 
 // Server-rendered sorting via ?sort= — no client state needed.
-export function SortBar({ basePath, current }: { basePath: string; current?: string }) {
+export function SortBar({
+  basePath,
+  current,
+}: {
+  basePath: string;
+  current?: string;
+}) {
   return (
     <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 text-sm sm:mx-0 sm:px-0">
       {options.map((o) => (

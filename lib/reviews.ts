@@ -18,23 +18,44 @@ export type Review = {
 };
 
 export const productReviews = (slug: string) =>
-  query<Review>(`select * from reviews where product_slug = $1 and not hidden order by created_at desc limit 50`, [slug]);
+  query<Review>(
+    `select * from reviews where product_slug = $1 and not hidden order by created_at desc limit 50`,
+    [slug],
+  );
 
 export async function reviewBy(customerId: string, slug: string) {
-  const [r] = await query<Review>(`select * from reviews where customer_id = $1 and product_slug = $2`, [customerId, slug]);
+  const [r] = await query<Review>(
+    `select * from reviews where customer_id = $1 and product_slug = $2`,
+    [customerId, slug],
+  );
   return r;
 }
 
 /** Adds or replaces the customer's review of a product. */
-export async function saveReview(r: Pick<Review, "product_slug" | "customer_id" | "author" | "rating" | "body">) {
+export async function saveReview(
+  r: Pick<
+    Review,
+    "product_slug" | "customer_id" | "author" | "rating" | "body"
+  >,
+) {
   await query(
     `insert into reviews (id, product_slug, customer_id, author, rating, body, verified) values ($1, $2, $3, $4, $5, $6, true)
      on conflict (product_slug, customer_id) do update set author = excluded.author, rating = excluded.rating, body = excluded.body, updated_at = now()`,
-    [`rev_${randomBytes(8).toString("hex")}`, r.product_slug, r.customer_id, r.author, r.rating, r.body],
+    [
+      `rev_${randomBytes(8).toString("hex")}`,
+      r.product_slug,
+      r.customer_id,
+      r.author,
+      r.rating,
+      r.body,
+    ],
   );
 }
 
-export async function listReviews({ hidden, rating }: { hidden?: boolean; rating?: number } = {}) {
+export async function listReviews({
+  hidden,
+  rating,
+}: { hidden?: boolean; rating?: number } = {}) {
   const where: string[] = [];
   const params: unknown[] = [];
   if (hidden !== undefined) {

@@ -12,8 +12,15 @@ export function AccountOrders({ orders }: { orders: Order[] }) {
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-neutral-300 bg-white px-6 py-12 text-center">
         <IoBagCheckOutline className="h-10 w-10 text-neutral-300" aria-hidden />
         <p className="font-semibold">No orders yet</p>
-        <p className="max-w-sm text-sm text-neutral-500">Orders you place while signed in, or with this email, show up here.</p>
-        <Link href="/category/all" className="mt-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white">Start shopping</Link>
+        <p className="max-w-sm text-sm text-neutral-500">
+          Orders you place while signed in, or with this email, show up here.
+        </p>
+        <Link
+          href="/category/all"
+          className="mt-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white"
+        >
+          Start shopping
+        </Link>
       </div>
     );
   }
@@ -33,15 +40,30 @@ export function AccountOrders({ orders }: { orders: Order[] }) {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono font-semibold">{o.id}</span>
-                  <span className={`${badge} ${statusBadge[o.status]}`}>{statusLabel[o.status]}</span>
+                  <span className={`${badge} ${statusBadge[o.status]}`}>
+                    {statusLabel[o.status]}
+                  </span>
                 </div>
                 <p className="mt-0.5 truncate text-sm text-neutral-500">
-                  {new Date(o.created_at).toLocaleDateString("en-KE", { dateStyle: "medium", timeZone: "Africa/Nairobi" })} · {items} item{items === 1 ? "" : "s"} ·{" "}
-                  <span className="font-medium text-neutral-900">{formatPrice(o.total)}</span>
+                  {new Date(o.created_at).toLocaleDateString("en-KE", {
+                    dateStyle: "medium",
+                    timeZone: "Africa/Nairobi",
+                  })}{" "}
+                  · {items} item{items === 1 ? "" : "s"} ·{" "}
+                  <span className="font-medium text-neutral-900">
+                    {formatPrice(o.total)}
+                  </span>
                 </p>
-                {o.status === "failed" && <p className="mt-1 text-xs font-medium text-red-600">Payment didn&apos;t go through. Tap to retry</p>}
+                {o.status === "failed" && (
+                  <p className="mt-1 text-xs font-medium text-red-600">
+                    Payment didn&apos;t go through. Tap to retry
+                  </p>
+                )}
               </div>
-              <IoChevronForward className="h-5 w-5 shrink-0 text-neutral-300 transition group-hover:text-neutral-500" aria-hidden />
+              <IoChevronForward
+                className="h-5 w-5 shrink-0 text-neutral-300 transition group-hover:text-neutral-500"
+                aria-hidden
+              />
             </Link>
           </li>
         );

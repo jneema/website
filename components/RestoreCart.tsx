@@ -25,7 +25,10 @@ function Restore() {
   useEffect(() => {
     if (!id || !key || done.current) return;
     done.current = true;
-    fetch(`/api/orders/${encodeURIComponent(id)}?k=${encodeURIComponent(key)}`, { cache: "no-store" })
+    fetch(
+      `/api/orders/${encodeURIComponent(id)}?k=${encodeURIComponent(key)}`,
+      { cache: "no-store" },
+    )
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { items?: CartItem[] } | null) => {
         if (data?.items?.length) merge(data.items);

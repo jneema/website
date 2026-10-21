@@ -7,13 +7,18 @@ import { orderUrl, type Order, type OrderStatus } from "./orders";
 // Emails sent when an order changes: to the customer (if they gave an email) and,
 // for new paid orders, to the shop (ADMIN_EMAIL).
 
-const itemLines = (o: Order) => o.items.map((i) => `${i.qty} × ${i.name}${i.variant ? ` (${i.variant})` : ""}`).join("\n");
+const itemLines = (o: Order) =>
+  o.items
+    .map((i) => `${i.qty} × ${i.name}${i.variant ? ` (${i.variant})` : ""}`)
+    .join("\n");
 
 const summary = (o: Order) =>
   [
     itemLines(o),
     "",
-    ...(o.discount ? [`Discount (${o.coupon_code}): −${formatPrice(o.discount)}`] : []),
+    ...(o.discount
+      ? [`Discount (${o.coupon_code}): −${formatPrice(o.discount)}`]
+      : []),
     `Delivery: ${o.delivery_fee ? formatPrice(o.delivery_fee) : "Free"}`,
     `Total: ${formatPrice(o.total)}`,
   ].join("\n");
@@ -38,7 +43,10 @@ export async function orderPaid(o: Order) {
       ...layout({
         heading: `New paid order from ${o.name}`,
         body: `${summary(o)}\n\nPhone: 0${o.phone.slice(3)}\nAddress: ${o.address}${o.notes ? `\nNote: ${o.notes}` : ""}`,
-        button: { label: "Open in admin", url: siteUrl(`/admin/orders/${o.id}`) },
+        button: {
+          label: "Open in admin",
+          url: siteUrl(`/admin/orders/${o.id}`),
+        },
       }),
     });
   }
@@ -51,7 +59,11 @@ export async function statusChanged(o: Order, from: OrderStatus) {
     await sendQuietly({
       to: o.email,
       subject: `Order ${o.id} is on its way`,
-      ...layout({ heading: "Your order is out for delivery", body: `Our rider is on the way to ${o.address}. Keep your phone ${`0${o.phone.slice(3)}`} close in case they call.\n\n${itemLines(o)}`, button: { label: "View order", url } }),
+      ...layout({
+        heading: "Your order is out for delivery",
+        body: `Our rider is on the way to ${o.address}. Keep your phone ${`0${o.phone.slice(3)}`} close in case they call.\n\n${itemLines(o)}`,
+        button: { label: "View order", url },
+      }),
     });
   }
   if (o.status === "delivered") {
@@ -62,7 +74,12 @@ export async function statusChanged(o: Order, from: OrderStatus) {
       ...layout({
         heading: "Delivered. Enjoy!",
         body: `Your order ${o.id} has been delivered. How did we do? A quick review helps other shoppers.`,
-        button: first ? { label: `Review ${first.name}`, url: siteUrl(`/product/${first.slug}#reviews`) } : { label: "View order", url },
+        button: first
+          ? {
+              label: `Review ${first.name}`,
+              url: siteUrl(`/product/${first.slug}#reviews`),
+            }
+          : { label: "View order", url },
       }),
     });
   }
@@ -89,8 +106,14 @@ export async function sendCheckoutReminders() {
       ...layout({
         heading: `Still thinking it over, ${o.name.split(" ")[0]}?`,
         body: `Your order ${o.id} wasn't paid, so we've released the items. They're still in stock for now:\n\n${itemLines(o)}\n\nPick up where you left off: one tap puts them back in your cart.`,
-        button: { label: "Back to my cart", url: siteUrl(`/cart?restore=${o.id}&k=${o.access_key}`) },
-        footer: { text: `Unsubscribe from ${store.name} emails`, url: unsubscribeUrl(sub.token) },
+        button: {
+          label: "Back to my cart",
+          url: siteUrl(`/cart?restore=${o.id}&k=${o.access_key}`),
+        },
+        footer: {
+          text: `Unsubscribe from ${store.name} emails`,
+          url: unsubscribeUrl(sub.token),
+        },
       }),
       headers: unsubscribeHeaders(sub.token),
     });

@@ -1,17 +1,41 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { query } from "@/lib/db";
 import { applyCoupon, createCoupon } from "@/lib/coupons";
-import { createOrder, expireUnpaid, getOrder, markFailed, markPaid, setStatus, startPayment, type Order } from "@/lib/orders";
+import {
+  createOrder,
+  expireUnpaid,
+  getOrder,
+  markFailed,
+  markPaid,
+  setStatus,
+  startPayment,
+  type Order,
+} from "@/lib/orders";
 import { rateLimit } from "@/lib/rate-limit";
 
 // Emails go to the log without RESEND_API_KEY; keep test output quiet.
 vi.spyOn(console, "info").mockImplementation(() => {});
 vi.spyOn(console, "error").mockImplementation(() => {});
 
-const stock = async (slug = "kettle") => (await query<{ stock: number }>(`select stock from products where slug = $1`, [slug]))[0].stock;
-const payment = async (id: string) => (await query<{ status: string; refund_status: string | null }>(`select * from payments where checkout_request_id = $1`, [id]))[0];
+const stock = async (slug = "kettle") =>
+  (
+    await query<{ stock: number }>(
+      `select stock from products where slug = $1`,
+      [slug],
+    )
+  )[0].stock;
+const payment = async (id: string) =>
+  (
+    await query<{ status: string; refund_status: string | null }>(
+      `select * from payments where checkout_request_id = $1`,
+      [id],
+    )
+  )[0];
 
-function newOrder(qty: number, extra: Partial<Parameters<typeof createOrder>[0]> = {}) {
+function newOrder(
+  qty: number,
+  extra: Partial<Parameters<typeof createOrder>[0]> = {},
+) {
   return createOrder({
     name: "Jane Wanjiku",
     phone: "254712345678",
@@ -39,7 +63,10 @@ async function placed(qty = 1, extra = {}) {
 
 /** Pretends the order's last prompt was sent `minutes` ago. */
 const age = (o: Order, minutes: number) =>
-  query(`update orders set created_at = now() - make_interval(mins => $2), payment_started_at = now() - make_interval(mins => $2) where id = $1`, [o.id, minutes]);
+  query(
+    `update orders set created_at = now() - make_interval(mins => $2), payment_started_at = now() - make_interval(mins => $2) where id = $1`,
+    [o.id, minutes],
+  );
 
 beforeEach(async () => {
   await query(`delete from orders`);
@@ -64,7 +91,9 @@ describe("stock reservation", () => {
   });
 
   it("never oversells when shoppers check out at the same time", async () => {
-    const results = await Promise.all(Array.from({ length: 6 }, () => newOrder(1)));
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => newOrder(1)),
+    );
     expect(results.filter((r) => r.order)).toHaveLength(3);
     expect(await stock()).toBe(0);
   });
@@ -73,7 +102,13 @@ describe("stock reservation", () => {
     const r = await newOrder(0, {
       items: [
         { slug: "kettle", name: "Kettle", variant: "Red", price: 1000, qty: 2 },
-        { slug: "kettle", name: "Kettle", variant: "Blue", price: 1000, qty: 2 },
+        {
+          slug: "kettle",
+          name: "Kettle",
+          variant: "Blue",
+          price: 1000,
+          qty: 2,
+        },
       ],
     });
     expect(r.error).toBeDefined();
@@ -169,18 +204,34 @@ describe("payments", () => {
 
 describe("coupons", () => {
   it("checks minimum, limit and once-per-customer, and gives uses back on expiry", async () => {
-    await createCoupon({ code: "KARIBU", kind: "percent", value: 10, min_subtotal: 1500, max_uses: 1, once_per_customer: true, expires_at: null });
+    await createCoupon({
+      code: "KARIBU",
+      kind: "percent",
+      value: 10,
+      min_subtotal: 1500,
+      max_uses: 1,
+      once_per_customer: true,
+      expires_at: null,
+    });
     expect((await applyCoupon("karibu", 1000)).error).toMatch(/over KES 1,500/);
     expect((await applyCoupon("karibu", 2000)).discount).toBe(200);
 
-    const o = await placed(2, { coupon_code: "KARIBU", discount: 200, total: 1800 });
+    const o = await placed(2, {
+      coupon_code: "KARIBU",
+      discount: 200,
+      total: 1800,
+    });
     expect((await applyCoupon("KARIBU", 2000)).error).toMatch(/fully used/);
-    expect((await newOrder(1, { coupon_code: "KARIBU" })).error).toMatch(/no longer available/);
+    expect((await newOrder(1, { coupon_code: "KARIBU" })).error).toMatch(
+      /no longer available/,
+    );
     expect(await stock()).toBe(1); // the refused order took nothing
 
     await age(o, 31);
     await expireUnpaid();
-    expect((await applyCoupon("KARIBU", 2000, "254712345678")).discount).toBe(200);
+    expect((await applyCoupon("KARIBU", 2000, "254712345678")).discount).toBe(
+      200,
+    );
   });
 });
 
@@ -194,7 +245,9 @@ describe("rate limits", () => {
 
   it("starts a new window once the old one ends", async () => {
     await rateLimit("t:3", 1, 60);
-    await query(`update rate_limits set reset_at = now() - interval '1 second' where key = 't:3'`);
+    await query(
+      `update rate_limits set reset_at = now() - interval '1 second' where key = 't:3'`,
+    );
     expect((await rateLimit("t:3", 1, 60)).ok).toBe(true);
   });
 });

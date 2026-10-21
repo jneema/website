@@ -28,7 +28,11 @@ const nav = [
   { href: "/admin/products", label: "Products", icon: IoCubeOutline },
   { href: "/admin/categories", label: "Categories", icon: IoFolderOpenOutline },
   { href: "/admin/customers", label: "Customers", icon: IoPeopleOutline },
-  { href: "/admin/reviews", label: "Reviews", icon: IoChatbubbleEllipsesOutline },
+  {
+    href: "/admin/reviews",
+    label: "Reviews",
+    icon: IoChatbubbleEllipsesOutline,
+  },
   { href: "/admin/coupons", label: "Coupons", icon: IoPricetagsOutline },
   { href: "/admin/marketing", label: "Marketing", icon: IoMailOutline },
 ];
@@ -36,7 +40,15 @@ const nav = [
 const itemClass = "flex items-center gap-3 rounded-lg px-3 py-2 text-sm";
 
 // Full sidebar on desktop; on phones a top bar whose menu button opens the same sidebar as a drawer.
-export function Sidebar({ storeName, toFulfil, refunds }: { storeName: string; toFulfil: number; refunds: number }) {
+export function Sidebar({
+  storeName,
+  toFulfil,
+  refunds,
+}: {
+  storeName: string;
+  toFulfil: number;
+  refunds: number;
+}) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const drawer = useRef<HTMLDivElement>(null);
@@ -45,7 +57,8 @@ export function Sidebar({ storeName, toFulfil, refunds }: { storeName: string; t
   // Close the drawer once a link has navigated.
   useEffect(() => setOpen(false), [path]);
 
-  const active = (href: string) => (href === "/admin" ? path === href : path.startsWith(href));
+  const active = (href: string) =>
+    href === "/admin" ? path === href : path.startsWith(href);
 
   const brand = (
     <div className="flex items-center gap-2.5">
@@ -61,14 +74,19 @@ export function Sidebar({ storeName, toFulfil, refunds }: { storeName: string; t
 
   const body = (
     <>
-      <nav aria-label="Admin" className="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
+      <nav
+        aria-label="Admin"
+        className="flex flex-1 flex-col gap-1 overflow-y-auto px-3"
+      >
         {nav.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}
             href={href}
             aria-current={active(href) ? "page" : undefined}
             className={`${itemClass} font-medium transition ${
-              active(href) ? "bg-neutral-100 text-neutral-900" : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
+              active(href)
+                ? "bg-neutral-100 text-neutral-900"
+                : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
             }`}
           >
             <Icon className="h-5 w-5" aria-hidden />
@@ -82,7 +100,10 @@ export function Sidebar({ storeName, toFulfil, refunds }: { storeName: string; t
             {href === "/admin/payments" && refunds > 0 && (
               <span className="ml-auto rounded-full bg-red-600 px-2 text-xs font-semibold tabular-nums text-white">
                 {refunds}
-                <span className="sr-only"> {refunds === 1 ? "refund" : "refunds"} to make</span>
+                <span className="sr-only">
+                  {" "}
+                  {refunds === 1 ? "refund" : "refunds"} to make
+                </span>
               </span>
             )}
           </Link>
@@ -90,11 +111,17 @@ export function Sidebar({ storeName, toFulfil, refunds }: { storeName: string; t
       </nav>
 
       <div className="flex flex-col gap-1 border-t border-neutral-100 p-3">
-        <Link href="/" target="_blank" className={`${itemClass} text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900`}>
+        <Link
+          href="/"
+          target="_blank"
+          className={`${itemClass} text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900`}
+        >
           <IoOpenOutline className="h-5 w-5" aria-hidden /> View store
         </Link>
         <form action={logout}>
-          <button className={`${itemClass} w-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900`}>
+          <button
+            className={`${itemClass} w-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900`}
+          >
             <IoLogOutOutline className="h-5 w-5" aria-hidden /> Sign out
           </button>
         </form>
@@ -119,14 +146,26 @@ export function Sidebar({ storeName, toFulfil, refunds }: { storeName: string; t
           className="relative grid h-10 w-10 place-items-center rounded-lg text-neutral-700 hover:bg-neutral-100"
         >
           <IoMenuOutline className="h-6 w-6" aria-hidden />
-          <span className="sr-only">Open menu{toFulfil > 0 ? `, ${toFulfil} orders to fulfil` : ""}{refunds > 0 ? `, ${refunds} refunds to make` : ""}</span>
-          {toFulfil + refunds > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-white" aria-hidden />}
+          <span className="sr-only">
+            Open menu{toFulfil > 0 ? `, ${toFulfil} orders to fulfil` : ""}
+            {refunds > 0 ? `, ${refunds} refunds to make` : ""}
+          </span>
+          {toFulfil + refunds > 0 && (
+            <span
+              className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-white"
+              aria-hidden
+            />
+          )}
         </button>
       </header>
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 animate-fade-in bg-neutral-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} aria-hidden />
+          <div
+            className="absolute inset-0 animate-fade-in bg-neutral-900/40 backdrop-blur-[2px]"
+            onClick={() => setOpen(false)}
+            aria-hidden
+          />
           <div
             ref={drawer}
             id="admin-drawer"

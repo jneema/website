@@ -6,18 +6,31 @@ import { IoHeart, IoHeartOutline } from "react-icons/io5";
 import { toggleWishlist } from "@/app/(shop)/account/actions";
 
 // Saved products for the signed-in customer, so every heart on the page agrees.
-type Wishlist = { signedIn: boolean; saved: Set<string>; toggle: (slug: string) => void };
+type Wishlist = {
+  signedIn: boolean;
+  saved: Set<string>;
+  toggle: (slug: string) => void;
+};
 
 const WishlistContext = createContext<Wishlist | null>(null);
 
-export function WishlistProvider({ signedIn, initial, children }: { signedIn: boolean; initial: string[]; children: React.ReactNode }) {
+export function WishlistProvider({
+  signedIn,
+  initial,
+  children,
+}: {
+  signedIn: boolean;
+  initial: string[];
+  children: React.ReactNode;
+}) {
   const [saved, setSaved] = useState(() => new Set(initial));
   const [, start] = useTransition();
   const router = useRouter();
   const path = usePathname();
 
   const toggle = (slug: string) => {
-    if (!signedIn) return router.push(`/account/login?next=${encodeURIComponent(path)}`);
+    if (!signedIn)
+      return router.push(`/account/login?next=${encodeURIComponent(path)}`);
     const on = !saved.has(slug);
     // Update at once; put it back if the server says we're signed out after all.
     setSaved((s) => {
@@ -28,14 +41,27 @@ export function WishlistProvider({ signedIn, initial, children }: { signedIn: bo
     });
     start(async () => {
       const r = await toggleWishlist(slug, on);
-      if (!r.signedIn) router.push(`/account/login?next=${encodeURIComponent(path)}`);
+      if (!r.signedIn)
+        router.push(`/account/login?next=${encodeURIComponent(path)}`);
     });
   };
 
-  return <WishlistContext.Provider value={{ signedIn, saved, toggle }}>{children}</WishlistContext.Provider>;
+  return (
+    <WishlistContext.Provider value={{ signedIn, saved, toggle }}>
+      {children}
+    </WishlistContext.Provider>
+  );
 }
 
-export function WishlistButton({ slug, name, large }: { slug: string; name: string; large?: boolean }) {
+export function WishlistButton({
+  slug,
+  name,
+  large,
+}: {
+  slug: string;
+  name: string;
+  large?: boolean;
+}) {
   const ctx = useContext(WishlistContext);
   if (!ctx) return null;
   const on = ctx.saved.has(slug);

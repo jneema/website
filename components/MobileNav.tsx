@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IoCartOutline, IoGridOutline, IoHomeOutline, IoPersonOutline, IoPricetagOutline } from "react-icons/io5";
+import {
+  IoCartOutline,
+  IoGridOutline,
+  IoHomeOutline,
+  IoPersonOutline,
+  IoPricetagOutline,
+} from "react-icons/io5";
 import { useCart } from "./CartProvider";
 
 const links = [
@@ -25,7 +31,8 @@ export function MobileNav() {
     >
       <ul className="grid grid-cols-5">
         {links.map(({ href, label, icon: Icon }) => {
-          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+          const active =
+            href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
             <li key={href}>
               <Link

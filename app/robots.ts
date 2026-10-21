@@ -3,7 +3,11 @@ import type { MetadataRoute } from "next";
 export default function robots(): MetadataRoute.Robots {
   const site = process.env.SITE_URL ?? "http://localhost:3000";
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/order/", "/orders", "/checkout", "/cart", "/api/"] },
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/admin", "/order/", "/orders", "/checkout", "/cart", "/api/"],
+    },
     sitemap: `${site}/sitemap.xml`,
   };
 }

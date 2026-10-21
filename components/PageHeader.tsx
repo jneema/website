@@ -13,9 +13,13 @@ export function PageHeader({ title, count, crumbs, children }: Props) {
       <Breadcrumbs items={crumbs} />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {title}
+          </h1>
           {count !== undefined && (
-            <p className="mt-1 text-sm text-neutral-500">{count} {count === 1 ? "product" : "products"}</p>
+            <p className="mt-1 text-sm text-neutral-500">
+              {count} {count === 1 ? "product" : "products"}
+            </p>
           )}
         </div>
         {children}

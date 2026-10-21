@@ -20,16 +20,16 @@ Checks: `npm run lint`, `npm run typecheck`, `npm test` (uses an in-memory datab
 
 ## Where things live
 
-| What | File |
-|---|---|
-| Products | Database, managed in `/admin/products`. The starter list in `lib/seed.ts` is loaded once into an empty database |
-| Categories | Database, managed in `/admin/categories` |
-| Store name/phone | `lib/data.ts` |
-| Delivery zones and fees | `lib/delivery.ts` |
-| Help and policy page text | `lib/pages.ts` |
-| Brand colour | `app/globals.css` (`--color-accent`) |
-| M-Pesa client | `lib/mpesa.ts` |
-| Orders (database) | `lib/orders.ts`, `lib/db.ts` |
+| What                      | File                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Products                  | Database, managed in `/admin/products`. The starter list in `lib/seed.ts` is loaded once into an empty database |
+| Categories                | Database, managed in `/admin/categories`                                                                        |
+| Store name/phone          | `lib/data.ts`                                                                                                   |
+| Delivery zones and fees   | `lib/delivery.ts`                                                                                               |
+| Help and policy page text | `lib/pages.ts`                                                                                                  |
+| Brand colour              | `app/globals.css` (`--color-accent`)                                                                            |
+| M-Pesa client             | `lib/mpesa.ts`                                                                                                  |
+| Orders (database)         | `lib/orders.ts`, `lib/db.ts`                                                                                    |
 
 ## Going live
 

@@ -9,9 +9,16 @@ export function NotFoundContent() {
         <IoCubeOutline className="h-10 w-10" aria-hidden />
       </span>
       <h1 className="text-2xl font-bold">Page not found</h1>
-      <p className="text-neutral-500">We couldn&apos;t find what you were looking for. Try searching instead.</p>
+      <p className="text-neutral-500">
+        We couldn&apos;t find what you were looking for. Try searching instead.
+      </p>
       <SearchBox className="w-full" />
-      <Link href="/" className="text-sm font-medium text-accent hover:underline">Back to home</Link>
+      <Link
+        href="/"
+        className="text-sm font-medium text-accent hover:underline"
+      >
+        Back to home
+      </Link>
     </div>
   );
 }

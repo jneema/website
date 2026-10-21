@@ -1,4 +1,9 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  randomInt,
+  timingSafeEqual,
+} from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -10,7 +15,13 @@ import { claimOrders } from "./orders";
 // Customer accounts. Sign-in is a 6-digit code sent by email: no passwords to store or reset.
 // The session cookie holds a random token; only its hash is kept in the database.
 
-export type Customer = { id: string; email: string; name: string | null; phone: string | null; created_at: Date };
+export type Customer = {
+  id: string;
+  email: string;
+  name: string | null;
+  phone: string | null;
+  created_at: Date;
+};
 
 const COOKIE = "session";
 const SESSION_DAYS = 60;
@@ -18,7 +29,8 @@ const CODE_MINUTES = 10;
 const MAX_CODE_ATTEMPTS = 5;
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
-const codeHash = (email: string, code: string) => sha256(`login-code:${email}:${code}`);
+const codeHash = (email: string, code: string) =>
+  sha256(`login-code:${email}:${code}`);
 
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -41,15 +53,28 @@ export async function sendLoginCode(email: string) {
 }
 
 /** Checks a code and, if right, signs the customer in (creating the account on first sign-in). */
-export async function verifyLoginCode(email: string, code: string): Promise<{ ok: true; customer: Customer } | { ok: false; error: string }> {
-  const [row] = await query<{ code_hash: string; expired: boolean; attempts: number }>(
+export async function verifyLoginCode(
+  email: string,
+  code: string,
+): Promise<{ ok: true; customer: Customer } | { ok: false; error: string }> {
+  const [row] = await query<{
+    code_hash: string;
+    expired: boolean;
+    attempts: number;
+  }>(
     `update login_codes set attempts = attempts + 1 where email = $1 returning code_hash, expires_at < now() as expired, attempts`,
     [email],
   );
-  if (!row || row.expired) return { ok: false, error: "That code has expired. Send a new one." };
-  if (row.attempts > MAX_CODE_ATTEMPTS) return { ok: false, error: "Too many wrong tries. Send a new code." };
+  if (!row || row.expired)
+    return { ok: false, error: "That code has expired. Send a new one." };
+  if (row.attempts > MAX_CODE_ATTEMPTS)
+    return { ok: false, error: "Too many wrong tries. Send a new code." };
   const given = Buffer.from(codeHash(email, code.replace(/\D/g, "")));
-  if (!timingSafeEqual(given, Buffer.from(row.code_hash))) return { ok: false, error: "That code isn't right. Check the email and try again." };
+  if (!timingSafeEqual(given, Buffer.from(row.code_hash)))
+    return {
+      ok: false,
+      error: "That code isn't right. Check the email and try again.",
+    };
 
   await query(`delete from login_codes where email = $1`, [email]);
   const [customer] = await query<Customer>(
@@ -60,11 +85,10 @@ export async function verifyLoginCode(email: string, code: string): Promise<{ ok
   await claimOrders(customer.id, email);
 
   const token = randomBytes(32).toString("base64url");
-  await query(`insert into customer_sessions (token_hash, customer_id, expires_at) values ($1, $2, now() + make_interval(days => $3))`, [
-    sha256(token),
-    customer.id,
-    SESSION_DAYS,
-  ]);
+  await query(
+    `insert into customer_sessions (token_hash, customer_id, expires_at) values ($1, $2, now() + make_interval(days => $3))`,
+    [sha256(token), customer.id, SESSION_DAYS],
+  );
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -96,18 +120,31 @@ export async function requireCustomer(next = "/account") {
 export async function signOut() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) await query(`delete from customer_sessions where token_hash = $1`, [sha256(token)]);
+  if (token)
+    await query(`delete from customer_sessions where token_hash = $1`, [
+      sha256(token),
+    ]);
   jar.delete(COOKIE);
 }
 
-export async function updateProfile(id: string, p: { name: string | null; phone: string | null }) {
-  await query(`update customers set name = $2, phone = $3 where id = $1`, [id, p.name, p.phone]);
+export async function updateProfile(
+  id: string,
+  p: { name: string | null; phone: string | null },
+) {
+  await query(`update customers set name = $2, phone = $3 where id = $1`, [
+    id,
+    p.name,
+    p.phone,
+  ]);
 }
 
 /** Only allow redirects within the site after sign-in. */
-export const safeNext = (next: string | undefined | null) => (next && /^\/(?!\/)/.test(next) ? next : "/account");
+export const safeNext = (next: string | undefined | null) =>
+  next && /^\/(?!\/)/.test(next) ? next : "/account";
 
 export async function accountCount() {
-  const [row] = await query<{ n: number }>(`select count(*)::int as n from customers`);
+  const [row] = await query<{ n: number }>(
+    `select count(*)::int as n from customers`,
+  );
   return row.n;
 }

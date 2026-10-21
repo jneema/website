@@ -1,5 +1,6 @@
 // One badge style for the whole site: pick a tone, add `badge`.
-export const badge = "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset";
+export const badge =
+  "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset";
 
 export const tone = {
   green: "bg-emerald-50 text-emerald-700 ring-emerald-600/10",

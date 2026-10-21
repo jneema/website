@@ -3,9 +3,17 @@
 const TZ = "Africa/Nairobi";
 
 export const fmtDateTime = (d: Date | string) =>
-  new Date(d).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: TZ });
+  new Date(d).toLocaleString("en-KE", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: TZ,
+  });
 
-export const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString("en-KE", { dateStyle: "medium", timeZone: TZ });
+export const fmtDate = (d: Date | string) =>
+  new Date(d).toLocaleDateString("en-KE", {
+    dateStyle: "medium",
+    timeZone: TZ,
+  });
 
 /** KES 12.5K / KES 1.2M for chart axes and tight spaces. */
 export const fmtCompact = (n: number) =>
@@ -20,4 +28,5 @@ export function timeAgo(d: Date | string) {
   return fmtDate(d);
 }
 
-export const itemCount = (items: { qty: number }[]) => items.reduce((n, i) => n + i.qty, 0);
+export const itemCount = (items: { qty: number }[]) =>
+  items.reduce((n, i) => n + i.qty, 0);

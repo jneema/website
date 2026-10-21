@@ -7,12 +7,15 @@ import { redirect } from "next/navigation";
 
 export const COOKIE = "admin_session";
 
-const safeEqual = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const safeEqual = (a: string, b: string) =>
+  a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 const username = () => process.env.ADMIN_USERNAME || "admin";
 
 export const sessionToken = () =>
-  createHmac("sha256", process.env.ADMIN_PASSWORD ?? "").update(`admin-session-v1:${username()}`).digest("hex");
+  createHmac("sha256", process.env.ADMIN_PASSWORD ?? "")
+    .update(`admin-session-v1:${username()}`)
+    .digest("hex");
 
 export function checkCredentials(user: string, password: string) {
   if (!process.env.ADMIN_PASSWORD) return false;

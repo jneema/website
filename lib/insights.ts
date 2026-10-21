@@ -12,7 +12,13 @@ export const ranges = [
   { days: 90, label: "90 days" },
 ];
 
-type Totals = { revenue: number; orders: number; customers: number; units: number; attempted: number };
+type Totals = {
+  revenue: number;
+  orders: number;
+  customers: number;
+  units: number;
+  attempted: number;
+};
 
 async function totals(fromDaysAgo: number, toDaysAgo: number): Promise<Totals> {
   const [row] = await query<Totals>(
@@ -31,7 +37,10 @@ async function totals(fromDaysAgo: number, toDaysAgo: number): Promise<Totals> {
 }
 
 export async function summary(days: number) {
-  const [current, previous] = await Promise.all([totals(days, 0), totals(days * 2, days)]);
+  const [current, previous] = await Promise.all([
+    totals(days, 0),
+    totals(days * 2, days),
+  ]);
   return { current, previous };
 }
 
@@ -91,7 +100,13 @@ export type Customer = {
 };
 
 // Customers are identified by phone number (there are no accounts). Only paid orders count.
-export const customerSorts = { name: "lower(max(name))", orders: "count(*)", spent: "sum(total)", last: "max(created_at)", first: "min(created_at)" } as const;
+export const customerSorts = {
+  name: "lower(max(name))",
+  orders: "count(*)",
+  spent: "sum(total)",
+  last: "max(created_at)",
+  first: "min(created_at)",
+} as const;
 
 type CustomerOptions = {
   q?: string;
@@ -101,14 +116,28 @@ type CustomerOptions = {
   limit?: number;
 };
 
-export async function customers({ q, buyers, sort = "spent", dir = "desc", limit = 200 }: CustomerOptions = {}) {
+export async function customers({
+  q,
+  buyers,
+  sort = "spent",
+  dir = "desc",
+  limit = 200,
+}: CustomerOptions = {}) {
   const params: unknown[] = [limit];
   const having: string[] = [];
   if (q) {
-    params.push(`%${q.replace(/[\\%_]/g, "\\$&")}%`, /^[\d\s+]{3,}$/.test(q) ? q.replace(/\D/g, "").replace(/^(254|0)/, "") : null);
-    having.push(`(max(name) ilike $2 or ($3::text is not null and phone like '%' || $3 || '%'))`);
+    params.push(
+      `%${q.replace(/[\\%_]/g, "\\$&")}%`,
+      /^[\d\s+]{3,}$/.test(q)
+        ? q.replace(/\D/g, "").replace(/^(254|0)/, "")
+        : null,
+    );
+    having.push(
+      `(max(name) ilike $2 or ($3::text is not null and phone like '%' || $3 || '%'))`,
+    );
   }
-  if (buyers) having.push(buyers === "repeat" ? "count(*) > 1" : "count(*) = 1");
+  if (buyers)
+    having.push(buyers === "repeat" ? "count(*) > 1" : "count(*) = 1");
   return query<Customer>(
     `select phone,
        (array_agg(name order by created_at desc))[1] as name,

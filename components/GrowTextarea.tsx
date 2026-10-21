@@ -9,7 +9,16 @@ type Props = React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
 };
 
 /** A textarea that grows to fit its content. Done in JS because `field-sizing` isn't in older Safari. */
-export function GrowTextarea({ ref, singleLine, rows, value, onInput, onKeyDown, className = "", ...props }: Props) {
+export function GrowTextarea({
+  ref,
+  singleLine,
+  rows,
+  value,
+  onInput,
+  onKeyDown,
+  className = "",
+  ...props
+}: Props) {
   const own = useRef<HTMLTextAreaElement>(null);
 
   const fit = useCallback(() => {

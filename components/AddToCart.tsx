@@ -5,14 +5,23 @@ import { IoCartOutline, IoCheckmark } from "react-icons/io5";
 import { useCart } from "./CartProvider";
 import type { Product } from "@/lib/data";
 
-export function AddToCart({ product, large }: { product: Product; large?: boolean }) {
+export function AddToCart({
+  product,
+  large,
+}: {
+  product: Product;
+  large?: boolean;
+}) {
   const { add } = useCart();
   const [variant, setVariant] = useState(product.variants?.[0]);
   const [added, setAdded] = useState(false);
 
   if (product.stock === 0) {
     return (
-      <button disabled className={`w-full cursor-not-allowed rounded-lg bg-neutral-100 font-medium text-neutral-400 ${large ? "py-3.5" : "py-2 text-sm"}`}>
+      <button
+        disabled
+        className={`w-full cursor-not-allowed rounded-lg bg-neutral-100 font-medium text-neutral-400 ${large ? "py-3.5" : "py-2 text-sm"}`}
+      >
         Out of stock
       </button>
     );
@@ -32,7 +41,9 @@ export function AddToCart({ product, large }: { product: Product; large?: boolea
                   onClick={() => setVariant(v)}
                   aria-pressed={variant === v}
                   className={`rounded-lg border px-4 py-2 text-sm transition ${
-                    variant === v ? "border-accent bg-accent/5 font-medium text-accent" : "border-neutral-300 hover:border-neutral-500"
+                    variant === v
+                      ? "border-accent bg-accent/5 font-medium text-accent"
+                      : "border-neutral-300 hover:border-neutral-500"
                   }`}
                 >
                   {v}
@@ -62,7 +73,11 @@ export function AddToCart({ product, large }: { product: Product; large?: boolea
           added ? "bg-emerald-600" : "bg-accent hover:brightness-110"
         } ${large ? "py-3.5" : "py-2 text-xs sm:text-sm"}`}
       >
-        {added ? <IoCheckmark className="h-4 w-4" aria-hidden /> : <IoCartOutline className="h-4 w-4" aria-hidden />}
+        {added ? (
+          <IoCheckmark className="h-4 w-4" aria-hidden />
+        ) : (
+          <IoCartOutline className="h-4 w-4" aria-hidden />
+        )}
         {added ? "Added" : "Add to cart"}
       </button>
     </div>

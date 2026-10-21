@@ -14,7 +14,9 @@ export async function StoreShell({ children }: { children: React.ReactNode }) {
     <WishlistProvider signedIn={!!customer} initial={saved}>
       <div className="flex min-h-dvh flex-col pb-16 md:pb-0">
         <Header />
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-4 py-6 sm:gap-14 sm:py-8">{children}</main>
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-4 py-6 sm:gap-14 sm:py-8">
+          {children}
+        </main>
         <Footer />
         <WhatsAppButton />
         <MobileNav />

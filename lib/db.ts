@@ -6,7 +6,10 @@ import { seedCategories, seedProducts } from "./seed";
 // when set; otherwise an embedded Postgres (PGlite) stored in .data/ for local dev
 // (PGLITE_DIR=memory:// keeps it in memory, for tests).
 
-export type Query = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
+export type Query = <T = Record<string, unknown>>(
+  text: string,
+  params?: unknown[],
+) => Promise<T[]>;
 
 const SCHEMA = [
   `create table if not exists orders (
@@ -190,7 +193,18 @@ const once: { key: string; run: (q: Query) => Promise<void> }[] = [
         await q(
           `insert into products (slug, name, price, old_price, category, image, variants, stock, tags, position)
            values ($1, $2, $3, $4, $5, $6, $7::text::jsonb, $8, $9::text::jsonb, $10) on conflict do nothing`,
-          [p.slug, p.name, p.price, p.oldPrice ?? null, p.category, p.image ?? null, p.variants ? JSON.stringify(p.variants) : null, p.stock, p.tags ? JSON.stringify(p.tags) : null, i],
+          [
+            p.slug,
+            p.name,
+            p.price,
+            p.oldPrice ?? null,
+            p.category,
+            p.image ?? null,
+            p.variants ? JSON.stringify(p.variants) : null,
+            p.stock,
+            p.tags ? JSON.stringify(p.tags) : null,
+            i,
+          ],
         );
       }
     },
@@ -200,7 +214,10 @@ const once: { key: string; run: (q: Query) => Promise<void> }[] = [
     key: "categories_seeded",
     run: async (q) => {
       for (const [i, c] of seedCategories.entries()) {
-        await q(`insert into categories (slug, name, icon, position) values ($1, $2, $3, $4) on conflict do nothing`, [c.slug, c.name, c.icon, i]);
+        await q(
+          `insert into categories (slug, name, icon, position) values ($1, $2, $3, $4) on conflict do nothing`,
+          [c.slug, c.name, c.icon, i],
+        );
       }
     },
   },
@@ -228,31 +245,55 @@ const once: { key: string; run: (q: Query) => Promise<void> }[] = [
   },
 ];
 
-type Db = { query: Query; transaction: <T>(fn: (q: Query) => Promise<T>) => Promise<T> };
+type Db = {
+  query: Query;
+  transaction: <T>(fn: (q: Query) => Promise<T>) => Promise<T>;
+};
 
 async function connect(): Promise<Db> {
   let db: Db;
   if (process.env.DATABASE_URL) {
     // onnotice: skip "relation already exists" chatter from the create-if-not-exists schema on every start.
-    const sql = postgres(process.env.DATABASE_URL, { max: 5, onnotice: () => {} });
-    const wrap = (s: postgres.Sql | postgres.TransactionSql): Query => (text, params = []) => s.unsafe(text, params as never[]) as never;
-    db = { query: wrap(sql), transaction: (fn) => sql.begin((tx) => fn(wrap(tx))) as never };
+    const sql = postgres(process.env.DATABASE_URL, {
+      max: 5,
+      onnotice: () => {},
+    });
+    const wrap =
+      (s: postgres.Sql | postgres.TransactionSql): Query =>
+      (text, params = []) =>
+        s.unsafe(text, params as never[]) as never;
+    db = {
+      query: wrap(sql),
+      transaction: (fn) => sql.begin((tx) => fn(wrap(tx))) as never,
+    };
   } else {
     const { PGlite } = await import("@electric-sql/pglite");
     const dir = process.env.PGLITE_DIR || ".data/pglite";
     if (!dir.includes("://")) mkdirSync(".data", { recursive: true });
     const pg = new PGlite(dir);
     db = {
-      query: async (text, params) => (await pg.query(text, params)).rows as never,
-      transaction: (fn) => pg.transaction((tx) => fn(async (text, params) => (await tx.query(text, params)).rows as never)),
+      query: async (text, params) =>
+        (await pg.query(text, params)).rows as never,
+      transaction: (fn) =>
+        pg.transaction((tx) =>
+          fn(
+            async (text, params) =>
+              (await tx.query(text, params)).rows as never,
+          ),
+        ),
     };
   }
   for (const statement of SCHEMA) await db.query(statement);
   for (const step of once) {
-    const [done] = await db.query(`select 1 from meta where key = $1`, [step.key]);
+    const [done] = await db.query(`select 1 from meta where key = $1`, [
+      step.key,
+    ]);
     if (done) continue;
     await step.run(db.query);
-    await db.query(`insert into meta (key, value) values ($1, now()::text) on conflict do nothing`, [step.key]);
+    await db.query(
+      `insert into meta (key, value) values ($1, now()::text) on conflict do nothing`,
+      [step.key],
+    );
   }
   return db;
 }
@@ -261,10 +302,12 @@ async function connect(): Promise<Db> {
 const g = globalThis as unknown as { __db?: Promise<Db> };
 const db = () => (g.__db ??= connect());
 
-export const query: Query = async (text, params) => (await db()).query(text, params);
+export const query: Query = async (text, params) =>
+  (await db()).query(text, params);
 
 /**
  * Runs `fn` in a transaction: everything commits together, or nothing does if it throws.
  * Inside, use only the `q` it's given (PGlite has one connection, so `query` would wait forever).
  */
-export const transaction = async <T>(fn: (q: Query) => Promise<T>) => (await db()).transaction(fn);
+export const transaction = async <T>(fn: (q: Query) => Promise<T>) =>
+  (await db()).transaction(fn);

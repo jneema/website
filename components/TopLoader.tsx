@@ -18,16 +18,21 @@ function Bar() {
       stop();
       setProgress(8);
       // Ease towards 90% so a slow page still looks alive.
-      tick.current = setInterval(() => setProgress((p) => (p === null ? p : p + (90 - p) * 0.08)), 200);
+      tick.current = setInterval(
+        () => setProgress((p) => (p === null ? p : p + (90 - p) * 0.08)),
+        200,
+      );
     };
 
     const onClick = (e: MouseEvent) => {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+        return;
       const a = (e.target as Element).closest?.("a");
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin) return;
-      if (url.pathname === location.pathname && url.search === location.search) return; // same page / hash link
+      if (url.pathname === location.pathname && url.search === location.search)
+        return; // same page / hash link
       start();
     };
 
@@ -52,11 +57,17 @@ function Bar() {
     <div
       aria-hidden
       className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px]"
-      style={{ opacity: progress === null || progress === 100 ? 0 : 1, transition: "opacity 300ms ease 150ms" }}
+      style={{
+        opacity: progress === null || progress === 100 ? 0 : 1,
+        transition: "opacity 300ms ease 150ms",
+      }}
     >
       <div
         className="h-full bg-accent shadow-[0_0_10px_var(--color-accent)]"
-        style={{ width: `${progress ?? 0}%`, transition: progress === null ? "none" : "width 200ms ease-out" }}
+        style={{
+          width: `${progress ?? 0}%`,
+          transition: progress === null ? "none" : "width 200ms ease-out",
+        }}
       />
     </div>
   );

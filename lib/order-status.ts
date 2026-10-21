@@ -2,7 +2,15 @@
 
 import { tone } from "./badge";
 
-export const statuses = ["pending_payment", "paid", "failed", "dispatched", "delivered", "cancelled", "expired"] as const;
+export const statuses = [
+  "pending_payment",
+  "paid",
+  "failed",
+  "dispatched",
+  "delivered",
+  "cancelled",
+  "expired",
+] as const;
 export type OrderStatus = (typeof statuses)[number];
 
 export const statusLabel: Record<OrderStatus, string> = {
@@ -26,7 +34,9 @@ export const statusBadge: Record<OrderStatus, string> = {
 };
 
 /** Nothing left to do: shown greyed out in admin lists. */
-export const isFinished = (s: OrderStatus) => s === "delivered" || s === "cancelled" || s === "expired";
+export const isFinished = (s: OrderStatus) =>
+  s === "delivered" || s === "cancelled" || s === "expired";
 
 /** Statuses that can still be paid for by the customer. */
-export const isUnpaid = (s: OrderStatus) => s === "pending_payment" || s === "failed";
+export const isUnpaid = (s: OrderStatus) =>
+  s === "pending_payment" || s === "failed";

@@ -5,7 +5,11 @@ import { query } from "./db";
 // Products in the database. Storefront reads only see active products;
 // admin reads (`all: true`) include hidden ones.
 
-export type AdminProduct = Product & { active: boolean; created_at: Date; updated_at: Date };
+export type AdminProduct = Product & {
+  active: boolean;
+  created_at: Date;
+  updated_at: Date;
+};
 
 type Row = {
   slug: string;
@@ -36,7 +40,9 @@ const toProduct = (r: Row): AdminProduct => ({
   category: r.category,
   categoryName: r.category_name ?? undefined,
   categoryIcon: r.category_icon ?? undefined,
-  rating: r.rating_count ? { average: Number(r.rating_avg), count: r.rating_count } : undefined,
+  rating: r.rating_count
+    ? { average: Number(r.rating_avg), count: r.rating_count }
+    : undefined,
   image: r.image ?? undefined,
   variants: r.variants?.length ? r.variants : undefined,
   stock: r.stock,
@@ -56,22 +62,37 @@ const ORDER = `order by p.created_at desc, p.position, p.name`;
 // Product data is live (stock changes on every sale), so reading it opts the page into dynamic rendering.
 async function select(where: string, params: unknown[] = []) {
   await connection();
-  return (await query<Row>(`${SELECT} ${where} ${ORDER}`, params)).map(toProduct);
+  return (await query<Row>(`${SELECT} ${where} ${ORDER}`, params)).map(
+    toProduct,
+  );
 }
 
-export const getProducts = (opts: { all?: boolean } = {}) => select(opts.all ? "" : "where p.active");
+export const getProducts = (opts: { all?: boolean } = {}) =>
+  select(opts.all ? "" : "where p.active");
 
 export async function getProduct(slug: string, opts: { all?: boolean } = {}) {
-  const [p] = await select(`where p.slug = $1 ${opts.all ? "" : "and p.active"}`, [slug]);
+  const [p] = await select(
+    `where p.slug = $1 ${opts.all ? "" : "and p.active"}`,
+    [slug],
+  );
   return p;
 }
 
-export const byCategory = (slug: string) => select(`where p.active and p.category = $1`, [slug]);
-export const byTag = (tag: string) => select(`where p.active and p.tags @> jsonb_build_array($1::text)`, [tag]);
-export const onSale = () => select(`where p.active and p.old_price is not null`);
-export const bySlugs = (slugs: string[]) => select(`where p.active and p.slug = any(string_to_array($1, ','))`, [slugs.join(",")]);
+export const byCategory = (slug: string) =>
+  select(`where p.active and p.category = $1`, [slug]);
+export const byTag = (tag: string) =>
+  select(`where p.active and p.tags @> jsonb_build_array($1::text)`, [tag]);
+export const onSale = () =>
+  select(`where p.active and p.old_price is not null`);
+export const bySlugs = (slugs: string[]) =>
+  select(`where p.active and p.slug = any(string_to_array($1, ','))`, [
+    slugs.join(","),
+  ]);
 export const search = (q: string) =>
-  select(`where p.active and (p.name ilike $1 or p.description ilike $1 or c.name ilike $1)`, [`%${q.replace(/[\\%_]/g, "\\$&")}%`]);
+  select(
+    `where p.active and (p.name ilike $1 or p.description ilike $1 or c.name ilike $1)`,
+    [`%${q.replace(/[\\%_]/g, "\\$&")}%`],
+  );
 
 export type ProductInput = Omit<Product, "slug"> & { active: boolean };
 
@@ -106,11 +127,17 @@ const fields = (p: ProductInput) => [
 ];
 
 export async function setActive(slug: string, active: boolean) {
-  await query(`update products set active = $2, updated_at = now() where slug = $1`, [slug, active]);
+  await query(
+    `update products set active = $2, updated_at = now() where slug = $1`,
+    [slug, active],
+  );
 }
 
 export async function setStock(slug: string, stock: number) {
-  await query(`update products set stock = $2, updated_at = now() where slug = $1`, [slug, stock]);
+  await query(
+    `update products set stock = $2, updated_at = now() where slug = $1`,
+    [slug, stock],
+  );
 }
 
 export async function deleteProduct(slug: string) {
@@ -118,7 +145,14 @@ export async function deleteProduct(slug: string) {
 }
 
 export const slugify = (s: string) =>
-  s.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_-]+/g, "-").slice(0, 60).replace(/-$/, "");
+  s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^\w\s-]/g, "")
+    .trim()
+    .replace(/[\s_-]+/g, "-")
+    .slice(0, 60)
+    .replace(/-$/, "");
 
 // Uploaded product photos: see lib/storage.ts.
 export { imageTypes, MAX_IMAGE_BYTES, saveImage, deleteImage } from "./storage";

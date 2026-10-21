@@ -3,7 +3,13 @@ import { CategoryIcon } from "./CategoryIcon";
 import type { Category } from "@/lib/categories";
 import type { Product } from "@/lib/data";
 
-export function CategoryTiles({ categories, products }: { categories: Category[]; products: Product[] }) {
+export function CategoryTiles({
+  categories,
+  products,
+}: {
+  categories: Category[];
+  products: Product[];
+}) {
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold sm:text-2xl">Shop by category</h2>
@@ -18,7 +24,9 @@ export function CategoryTiles({ categories, products }: { categories: Category[]
               <CategoryIcon icon={c.icon} className="h-6 w-6 sm:h-7 sm:w-7" />
             </span>
             <span className="text-xs font-medium sm:text-sm">{c.name}</span>
-            <span className="hidden text-xs text-neutral-500 sm:block">{products.filter((p) => p.category === c.slug).length} items</span>
+            <span className="hidden text-xs text-neutral-500 sm:block">
+              {products.filter((p) => p.category === c.slug).length} items
+            </span>
           </Link>
         ))}
       </div>

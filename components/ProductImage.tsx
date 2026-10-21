@@ -15,7 +15,13 @@ type Props = {
 
 // Fills its (relative) parent. Falls back to a branded placeholder when the
 // product has no image or the image fails to load.
-export function ProductImage({ product, sizes, priority, className = "", size = "md" }: Props) {
+export function ProductImage({
+  product,
+  sizes,
+  priority,
+  className = "",
+  size = "md",
+}: Props) {
   const [failed, setFailed] = useState<string>();
   const src = product.image;
 
@@ -28,14 +34,26 @@ export function ProductImage({ product, sizes, priority, className = "", size = 
       >
         <CategoryIcon
           icon={product.categoryIcon}
-          className={size === "sm" ? "h-7 w-7" : size === "lg" ? "h-20 w-20" : "h-12 w-12"}
+          className={
+            size === "sm"
+              ? "h-7 w-7"
+              : size === "lg"
+                ? "h-20 w-20"
+                : "h-12 w-12"
+          }
         />
         {size !== "sm" && (
           <>
-            <span className={`font-semibold tracking-tight text-neutral-400/80 ${size === "lg" ? "text-lg" : "text-xs"}`}>
+            <span
+              className={`font-semibold tracking-tight text-neutral-400/80 ${size === "lg" ? "text-lg" : "text-xs"}`}
+            >
               {store.name}
             </span>
-            <span className={`text-neutral-400 ${size === "lg" ? "text-sm" : "text-[11px]"}`}>Image coming soon</span>
+            <span
+              className={`text-neutral-400 ${size === "lg" ? "text-sm" : "text-[11px]"}`}
+            >
+              Image coming soon
+            </span>
           </>
         )}
       </div>
@@ -51,7 +69,10 @@ export function ProductImage({ product, sizes, priority, className = "", size = 
       priority={priority}
       // Uploads (/api/images/…) and picsum go through the optimizer; other pasted
       // URLs are shown as-is, since next.config only allows known hosts.
-      unoptimized={!src.startsWith("/") && !/^https:\/\/(picsum\.photos|[\w-]+\.supabase\.co)\//.test(src)}
+      unoptimized={
+        !src.startsWith("/") &&
+        !/^https:\/\/(picsum\.photos|[\w-]+\.supabase\.co)\//.test(src)
+      }
       onError={() => setFailed(src)}
       className={`object-cover ${className}`}
     />

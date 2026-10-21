@@ -2,7 +2,10 @@
 
 // Blocks submit while any field is invalid: each invalid field shows its inline
 // error (via its onInvalid handler) and the first one gets focus.
-export function ValidatedForm({ children, ...props }: React.FormHTMLAttributes<HTMLFormElement>) {
+export function ValidatedForm({
+  children,
+  ...props
+}: React.FormHTMLAttributes<HTMLFormElement>) {
   return (
     <form
       noValidate

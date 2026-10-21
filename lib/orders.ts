@@ -5,7 +5,13 @@ import { statusLabel, type OrderStatus } from "./order-status";
 
 export { statuses, statusLabel, type OrderStatus } from "./order-status";
 
-export type OrderItem = { slug: string; name: string; variant?: string; price: number; qty: number };
+export type OrderItem = {
+  slug: string;
+  name: string;
+  variant?: string;
+  price: number;
+  qty: number;
+};
 
 export type Order = {
   id: string;
@@ -41,7 +47,20 @@ export type Order = {
 
 type NewOrder = Pick<
   Order,
-  "name" | "phone" | "email" | "zone_id" | "address" | "notes" | "items" | "subtotal" | "discount" | "coupon_code" | "delivery_fee" | "total" | "customer_id" | "marketing_opt_in"
+  | "name"
+  | "phone"
+  | "email"
+  | "zone_id"
+  | "address"
+  | "notes"
+  | "items"
+  | "subtotal"
+  | "discount"
+  | "coupon_code"
+  | "delivery_fee"
+  | "total"
+  | "customer_id"
+  | "marketing_opt_in"
 >;
 
 // Unpaid orders give their stock back this long after the last payment prompt.
@@ -49,7 +68,9 @@ export const HOLD_MINUTES = 30;
 
 // Unambiguous characters for order numbers customers read out over the phone.
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-const orderId = () => "SC" + Array.from(randomBytes(8), (b) => ALPHABET[b % ALPHABET.length]).join("");
+const orderId = () =>
+  "SC" +
+  Array.from(randomBytes(8), (b) => ALPHABET[b % ALPHABET.length]).join("");
 
 // ---- Stock -----------------------------------------------------------------
 // An order holds its items from the moment it's placed (stock_held) until it's cancelled or
@@ -72,19 +93,35 @@ async function tryReserve(q: Query, items: OrderItem[]) {
   for (const [slug, qty] of wanted) {
     const p = rows.find((r) => r.slug === slug);
     if (!p) return "An item in the order no longer exists.";
-    if (p.stock < qty) return p.stock > 0 ? `Only ${p.stock} of ${p.name} left.` : `${p.name} is sold out.`;
+    if (p.stock < qty)
+      return p.stock > 0
+        ? `Only ${p.stock} of ${p.name} left.`
+        : `${p.name} is sold out.`;
   }
-  for (const [slug, qty] of wanted) await q(`update products set stock = stock - $2, updated_at = now() where slug = $1`, [slug, qty]);
+  for (const [slug, qty] of wanted)
+    await q(
+      `update products set stock = stock - $2, updated_at = now() where slug = $1`,
+      [slug, qty],
+    );
   return null;
 }
 
 async function restock(q: Query, items: OrderItem[]) {
-  for (const [slug, qty] of perProduct(items)) await q(`update products set stock = stock + $2, updated_at = now() where slug = $1`, [slug, qty]);
+  for (const [slug, qty] of perProduct(items))
+    await q(
+      `update products set stock = stock + $2, updated_at = now() where slug = $1`,
+      [slug, qty],
+    );
 }
 
 // A coupon use is counted while the order holds its stock, so expired orders give it back.
 const couponUse = (q: Query, code: string | null, delta: 1 | -1) =>
-  code ? q(`update coupons set uses = greatest(uses + $2, 0) where code = $1`, [code, delta]) : Promise.resolve([]);
+  code
+    ? q(`update coupons set uses = greatest(uses + $2, 0) where code = $1`, [
+        code,
+        delta,
+      ])
+    : Promise.resolve([]);
 
 /** Releases an order's stock (and coupon use) if it holds any. Safe to call twice. */
 async function releaseHold(q: Query, id: string) {
@@ -113,7 +150,11 @@ class CheckoutError extends Error {}
  * Saves a new order and reserves its stock and coupon use in one transaction.
  * Returns `{ error }` when an item ran out or the coupon is used up meanwhile.
  */
-export async function createOrder(o: NewOrder): Promise<{ order: Order; error?: undefined } | { error: string; order?: undefined }> {
+export async function createOrder(
+  o: NewOrder,
+): Promise<
+  { order: Order; error?: undefined } | { error: string; order?: undefined }
+> {
   try {
     const order = await transaction(async (q) => {
       if (o.coupon_code) {
@@ -122,16 +163,36 @@ export async function createOrder(o: NewOrder): Promise<{ order: Order; error?: 
              and (expires_at is null or expires_at > now()) returning code`,
           [o.coupon_code],
         );
-        if (!ok) throw new CheckoutError(`Coupon ${o.coupon_code} is no longer available. Remove it and try again.`);
+        if (!ok)
+          throw new CheckoutError(
+            `Coupon ${o.coupon_code} is no longer available. Remove it and try again.`,
+          );
       }
       const problem = await tryReserve(q, o.items);
-      if (problem) throw new CheckoutError(`${problem} Please update your cart.`);
+      if (problem)
+        throw new CheckoutError(`${problem} Please update your cart.`);
       const [row] = await q<Order>(
         `insert into orders (id, access_key, name, phone, email, zone_id, address, notes, items, subtotal, discount, coupon_code,
            delivery_fee, total, customer_id, marketing_opt_in, stock_held)
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9::text::jsonb, $10, $11, $12, $13, $14, $15, $16, true) returning *`,
-        [orderId(), randomBytes(16).toString("hex"), o.name, o.phone, o.email, o.zone_id, o.address, o.notes, JSON.stringify(o.items),
-          o.subtotal, o.discount, o.coupon_code, o.delivery_fee, o.total, o.customer_id, o.marketing_opt_in],
+        [
+          orderId(),
+          randomBytes(16).toString("hex"),
+          o.name,
+          o.phone,
+          o.email,
+          o.zone_id,
+          o.address,
+          o.notes,
+          JSON.stringify(o.items),
+          o.subtotal,
+          o.discount,
+          o.coupon_code,
+          o.delivery_fee,
+          o.total,
+          o.customer_id,
+          o.marketing_opt_in,
+        ],
       );
       return row;
     });
@@ -143,16 +204,22 @@ export async function createOrder(o: NewOrder): Promise<{ order: Order; error?: 
 }
 
 export async function getOrder(id: string) {
-  const [order] = await query<Order>(`select * from orders where id = $1`, [id]);
+  const [order] = await query<Order>(`select * from orders where id = $1`, [
+    id,
+  ]);
   return order;
 }
 
-export function canView(order: Order | undefined, key: string | undefined): order is Order {
+export function canView(
+  order: Order | undefined,
+  key: string | undefined,
+): order is Order {
   if (!order || !key || key.length !== order.access_key.length) return false;
   return timingSafeEqual(Buffer.from(key), Buffer.from(order.access_key));
 }
 
-export const orderUrl = (o: Pick<Order, "id" | "access_key">) => `/order/${o.id}?k=${o.access_key}`;
+export const orderUrl = (o: Pick<Order, "id" | "access_key">) =>
+  `/order/${o.id}?k=${o.access_key}`;
 
 export async function recentPendingCount(phone: string) {
   const [row] = await query<{ n: number }>(
@@ -179,7 +246,11 @@ export async function startPayment(id: string, checkoutRequestId: string) {
 }
 
 /** The prompt never reached the phone. `detail` is the technical reason, kept for admin. */
-export async function paymentStartFailed(id: string, error: string, detail: string) {
+export async function paymentStartFailed(
+  id: string,
+  error: string,
+  detail: string,
+) {
   await query(
     `update orders set payment_attempts = payment_attempts + 1, payment_error = $2, status = 'failed', payment_started_at = now() where id = $1`,
     [id, error],
@@ -187,7 +258,11 @@ export async function paymentStartFailed(id: string, error: string, detail: stri
   await query(
     `insert into payments (checkout_request_id, order_id, amount, phone, status, reason)
      select $2, id, total, phone, 'failed', $3 from orders where id = $1`,
-    [id, `nostk_${randomBytes(8).toString("hex")}`, `Prompt not sent: ${detail}`.slice(0, 500)],
+    [
+      id,
+      `nostk_${randomBytes(8).toString("hex")}`,
+      `Prompt not sent: ${detail}`.slice(0, 500),
+    ],
   );
 }
 
@@ -195,7 +270,10 @@ export async function paymentStartFailed(id: string, error: string, detail: stri
 const matchesCheckout = `(checkout_request_id = $1 or past_checkout_ids @> jsonb_build_array($1::text))`;
 
 const flagRefund = (q: Query, checkoutRequestId: string, reason: string) =>
-  q(`update payments set refund_status = 'needed', refund_reason = $2 where checkout_request_id = $1 and refund_status is null`, [checkoutRequestId, reason]);
+  q(
+    `update payments set refund_status = 'needed', refund_reason = $2 where checkout_request_id = $1 and refund_status is null`,
+    [checkoutRequestId, reason],
+  );
 
 /**
  * Callback / query results. A success counts even if the order was marked failed, the customer has
@@ -203,30 +281,60 @@ const flagRefund = (q: Query, checkoutRequestId: string, reason: string) =>
  * cancelled, or its items sold out since it expired) the payment is flagged for a refund.
  * Repeats are harmless. Returns the order when this call is the one that marked it paid.
  */
-export async function markPaid(checkoutRequestId: string, receipt: string | null, amount?: number) {
+export async function markPaid(
+  checkoutRequestId: string,
+  receipt: string | null,
+  amount?: number,
+) {
   const paid = await transaction(async (q) => {
     await q(
       `update payments set status = 'paid', receipt = coalesce($2, receipt), paid_amount = coalesce($3, paid_amount), reason = null, updated_at = now()
        where checkout_request_id = $1`,
       [checkoutRequestId, receipt, amount ?? null],
     );
-    const [order] = await q<Order>(`select * from orders where ${matchesCheckout} for update`, [checkoutRequestId]);
+    const [order] = await q<Order>(
+      `select * from orders where ${matchesCheckout} for update`,
+      [checkoutRequestId],
+    );
     if (!order) return;
 
     if (order.paid_checkout_id === checkoutRequestId) {
       // Same payment confirmed twice (status query, then the callback): keep the receipt.
-      if (receipt) await q(`update orders set mpesa_receipt = coalesce(mpesa_receipt, $2) where id = $1`, [order.id, receipt]);
+      if (receipt)
+        await q(
+          `update orders set mpesa_receipt = coalesce(mpesa_receipt, $2) where id = $1`,
+          [order.id, receipt],
+        );
       return;
     }
     if (!["pending_payment", "failed", "expired"].includes(order.status)) {
-      console.error("M-Pesa payment needs refund", { order: order.id, status: order.status, checkoutRequestId, receipt });
-      await flagRefund(q, checkoutRequestId, order.paid_checkout_id ? "Order was already paid by another prompt." : `Order was already ${statusLabel[order.status].toLowerCase()}.`);
+      console.error("M-Pesa payment needs refund", {
+        order: order.id,
+        status: order.status,
+        checkoutRequestId,
+        receipt,
+      });
+      await flagRefund(
+        q,
+        checkoutRequestId,
+        order.paid_checkout_id
+          ? "Order was already paid by another prompt."
+          : `Order was already ${statusLabel[order.status].toLowerCase()}.`,
+      );
       return;
     }
     const problem = await takeHold(q, order);
     if (problem) {
-      console.error("M-Pesa payment needs refund (no stock)", { order: order.id, checkoutRequestId, problem });
-      await flagRefund(q, checkoutRequestId, `Paid after the order ${order.status === "expired" ? "expired" : "was placed"}, but: ${problem}`);
+      console.error("M-Pesa payment needs refund (no stock)", {
+        order: order.id,
+        checkoutRequestId,
+        problem,
+      });
+      await flagRefund(
+        q,
+        checkoutRequestId,
+        `Paid after the order ${order.status === "expired" ? "expired" : "was placed"}, but: ${problem}`,
+      );
       return;
     }
     const [updated] = await q<Order>(
@@ -241,13 +349,30 @@ export async function markPaid(checkoutRequestId: string, receipt: string | null
 }
 
 /** A payment that landed with the wrong amount: recorded and flagged, the order isn't paid. */
-export async function markUnderpaid(checkoutRequestId: string, receipt: string | null, amount: number, expected: number) {
+export async function markUnderpaid(
+  checkoutRequestId: string,
+  receipt: string | null,
+  amount: number,
+  expected: number,
+) {
   await query(
     `update payments set status = 'failed', receipt = $2, paid_amount = $3, reason = $4, updated_at = now() where checkout_request_id = $1`,
-    [checkoutRequestId, receipt, amount, `Paid ${amount}, expected ${expected}`],
+    [
+      checkoutRequestId,
+      receipt,
+      amount,
+      `Paid ${amount}, expected ${expected}`,
+    ],
   );
-  await flagRefund(query, checkoutRequestId, `Paid KES ${amount} instead of KES ${expected}.`);
-  await markFailed(checkoutRequestId, "Payment amount didn't match. Please contact us.");
+  await flagRefund(
+    query,
+    checkoutRequestId,
+    `Paid KES ${amount} instead of KES ${expected}.`,
+  );
+  await markFailed(
+    checkoutRequestId,
+    "Payment amount didn't match. Please contact us.",
+  );
 }
 
 export async function markFailed(checkoutRequestId: string, reason: string) {
@@ -267,7 +392,10 @@ export async function touchChecked(id: string) {
 }
 
 export async function getByCheckoutId(checkoutRequestId: string) {
-  const [order] = await query<Order>(`select * from orders where ${matchesCheckout}`, [checkoutRequestId]);
+  const [order] = await query<Order>(
+    `select * from orders where ${matchesCheckout}`,
+    [checkoutRequestId],
+  );
   return order;
 }
 
@@ -292,14 +420,21 @@ export async function expireUnpaid() {
   );
   for (const o of expired) {
     await transaction((q) => releaseHold(q, o.id));
-    await query(`update payments set status = 'failed', reason = 'No answer from the phone.', updated_at = now() where order_id = $1 and status = 'pending'`, [o.id]);
+    await query(
+      `update payments set status = 'failed', reason = 'No answer from the phone.', updated_at = now() where order_id = $1 and status = 'pending'`,
+      [o.id],
+    );
   }
   return expired;
 }
 
 // ---- Admin -----------------------------------------------------------------
 
-export const orderSorts = { date: "created_at", total: "total", name: "lower(name)" } as const;
+export const orderSorts = {
+  date: "created_at",
+  total: "total",
+  name: "lower(name)",
+} as const;
 
 type ListOptions = {
   status?: OrderStatus | OrderStatus[];
@@ -311,7 +446,15 @@ type ListOptions = {
   limit?: number;
 };
 
-export async function listOrders({ status, q, zone, sinceDays, sort = "date", dir = "desc", limit = 200 }: ListOptions = {}) {
+export async function listOrders({
+  status,
+  q,
+  zone,
+  sinceDays,
+  sort = "date",
+  dir = "desc",
+  limit = 200,
+}: ListOptions = {}) {
   const where: string[] = [];
   const params: unknown[] = [];
   if (zone) {
@@ -320,15 +463,24 @@ export async function listOrders({ status, q, zone, sinceDays, sort = "date", di
   }
   if (sinceDays) {
     params.push(sinceDays);
-    where.push(`created_at >= now() - make_interval(days => $${params.length})`);
+    where.push(
+      `created_at >= now() - make_interval(days => $${params.length})`,
+    );
   }
   if (status) {
     params.push([status].flat().join(","));
     where.push(`status = any(string_to_array($${params.length}, ','))`);
   }
   if (q) {
-    params.push(`%${q.replace(/[\\%_]/g, "\\$&")}%`, /^[\d\s+]{3,}$/.test(q) ? q.replace(/\D/g, "").replace(/^(254|0)/, "") : null);
-    where.push(`(id ilike $${params.length - 1} or name ilike $${params.length - 1} or ($${params.length}::text is not null and phone like '%' || $${params.length} || '%'))`);
+    params.push(
+      `%${q.replace(/[\\%_]/g, "\\$&")}%`,
+      /^[\d\s+]{3,}$/.test(q)
+        ? q.replace(/\D/g, "").replace(/^(254|0)/, "")
+        : null,
+    );
+    where.push(
+      `(id ilike $${params.length - 1} or name ilike $${params.length - 1} or ($${params.length}::text is not null and phone like '%' || $${params.length} || '%'))`,
+    );
   }
   params.push(limit);
   return query<Order>(
@@ -338,8 +490,12 @@ export async function listOrders({ status, q, zone, sinceDays, sort = "date", di
 }
 
 export async function statusCounts() {
-  const rows = await query<{ status: OrderStatus; n: number }>(`select status, count(*)::int as n from orders group by status`);
-  return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<OrderStatus, number>>;
+  const rows = await query<{ status: OrderStatus; n: number }>(
+    `select status, count(*)::int as n from orders group by status`,
+  );
+  return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<
+    Record<OrderStatus, number>
+  >;
 }
 
 // Statuses whose order keeps its items off the shelf.
@@ -349,13 +505,20 @@ const holdsStock = (s: OrderStatus) => s !== "cancelled" && s !== "expired";
  * Admin status change. Keeps stock in step: cancelling gives the items back, reopening a
  * cancelled order takes them again (refused if there isn't enough).
  */
-export async function setStatus(id: string, status: OrderStatus): Promise<{ error?: string }> {
+export async function setStatus(
+  id: string,
+  status: OrderStatus,
+): Promise<{ error?: string }> {
   const result = await transaction(async (q) => {
-    const [current] = await q<Order>(`select * from orders where id = $1 for update`, [id]);
+    const [current] = await q<Order>(
+      `select * from orders where id = $1 for update`,
+      [id],
+    );
     if (!current || current.status === status) return {};
     if (holdsStock(status) && !current.stock_held) {
       const problem = await takeHold(q, current);
-      if (problem) return { error: `${problem} Add stock to the product first.` };
+      if (problem)
+        return { error: `${problem} Add stock to the product first.` };
     }
     if (!holdsStock(status)) await releaseHold(q, id);
     const [updated] = await q<Order>(
@@ -364,19 +527,28 @@ export async function setStatus(id: string, status: OrderStatus): Promise<{ erro
     );
     return { updated, from: current.status };
   });
-  if ("updated" in result && result.updated) await import("./notify").then((n) => n.statusChanged(result.updated!, result.from!));
+  if ("updated" in result && result.updated)
+    await import("./notify").then((n) =>
+      n.statusChanged(result.updated!, result.from!),
+    );
   return { error: "error" in result ? result.error : undefined };
 }
 
 // ---- Customers -------------------------------------------------------------
 
 export function customerOrders(customerId: string) {
-  return query<Order>(`select * from orders where customer_id = $1 order by created_at desc limit 100`, [customerId]);
+  return query<Order>(
+    `select * from orders where customer_id = $1 order by created_at desc limit 100`,
+    [customerId],
+  );
 }
 
 /** Links earlier guest orders placed with this (now verified) email to the account. */
 export async function claimOrders(customerId: string, email: string) {
-  await query(`update orders set customer_id = $1 where customer_id is null and lower(email) = lower($2)`, [customerId, email]);
+  await query(
+    `update orders set customer_id = $1 where customer_id is null and lower(email) = lower($2)`,
+    [customerId, email],
+  );
 }
 
 /** Has this customer bought the product (paid or further along)? */

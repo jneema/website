@@ -78,12 +78,15 @@ export function WishlistButton({
       title={on ? "Saved" : "Save for later"}
       className={
         large
-          ? `flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition ${on ? "border-accent/40 bg-accent/5 text-accent" : "border-neutral-300 hover:border-neutral-900"}`
+          ? `flex h-12 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold transition sm:px-4 ${on ? "border-accent/40 bg-accent/5 text-accent" : "border-neutral-300 bg-white hover:border-neutral-900"}`
           : `grid h-9 w-9 place-items-center rounded-full bg-white/90 shadow-sm backdrop-blur transition hover:scale-110 ${on ? "text-accent" : "text-neutral-500 hover:text-neutral-900"}`
       }
     >
       <Icon className={large ? "h-5 w-5" : "h-[18px] w-[18px]"} aria-hidden />
-      {large && (on ? "Saved" : "Save for later")}
+      {/* Just the heart on phones, so it fits beside the cart button. */}
+      {large && (
+        <span className="max-sm:sr-only">{on ? "Saved" : "Save for later"}</span>
+      )}
     </button>
   );
 }

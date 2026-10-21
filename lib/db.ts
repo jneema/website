@@ -253,18 +253,41 @@ type Db = {
 async function connect(): Promise<Db> {
   let db: Db;
   if (process.env.DATABASE_URL) {
-    // onnotice: skip "relation already exists" chatter from the create-if-not-exists schema on every start.
     const sql = postgres(process.env.DATABASE_URL, {
       max: 5,
+      // Transaction poolers (Supabase on port 6543, Neon's pooler, PgBouncer) hand each
+      // query to whichever server connection is free. Prepared statements, and even
+      // two queries sent down one connection at once (pipelining), can leave queries
+      // stuck there until the 2-minute statement timeout: admin pages took a minute
+      // to load. So: plain queries, one at a time per connection.
+      prepare: false,
+      max_pipeline: 0,
+      // Give up on a dead connection instead of hanging the page.
+      connect_timeout: 10,
+      // onnotice: skip "relation already exists" chatter from the create-if-not-exists schema on every start.
       onnotice: () => {},
-    });
+    } as Parameters<typeof postgres>[1]); // max_pipeline is a real option missing from the types
     const wrap =
-      (s: postgres.Sql | postgres.TransactionSql): Query =>
+      (s: postgres.Sql | postgres.ReservedSql): Query =>
       (text, params = []) =>
         s.unsafe(text, params as never[]) as never;
     db = {
       query: wrap(sql),
-      transaction: (fn) => sql.begin((tx) => fn(wrap(tx))) as never,
+      // sql.begin() needs pipelining, so transactions run on a reserved connection.
+      transaction: async (fn) => {
+        const conn = await sql.reserve();
+        try {
+          await conn.unsafe("begin");
+          const result = await fn(wrap(conn));
+          await conn.unsafe("commit");
+          return result;
+        } catch (e) {
+          await conn.unsafe("rollback").catch(() => {});
+          throw e;
+        } finally {
+          conn.release();
+        }
+      },
     };
   } else {
     const { PGlite } = await import("@electric-sql/pglite");

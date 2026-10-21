@@ -1,6 +1,9 @@
 // Orders opened on this device (no accounts). Stored in the browser only;
 // other devices find orders via /track.
 
+import { useMemo } from "react";
+import { readLocal, useLocal, writeLocal } from "./local-store";
+
 export type SavedOrder = {
   id: string;
   key: string;
@@ -12,30 +15,32 @@ export type SavedOrder = {
 const KEY = "my-orders";
 const MAX = 30;
 
-export function loadOrders(): SavedOrder[] {
+/** Bad or missing data reads as an empty list. */
+function parseOrders(raw: string | null | undefined): SavedOrder[] {
   try {
-    const list = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const list = JSON.parse(raw ?? "[]");
     return Array.isArray(list) ? list : [];
   } catch {
     return [];
   }
 }
 
+export const loadOrders = () => parseOrders(readLocal(KEY));
+
+/** Saved orders, kept in sync with storage. Undefined until the page has hydrated. */
+export function useSavedOrders() {
+  const raw = useLocal(KEY);
+  return useMemo(() => (raw === undefined ? undefined : parseOrders(raw)), [raw]);
+}
+
 export function rememberOrder(order: SavedOrder) {
-  try {
-    const rest = loadOrders().filter((o) => o.id !== order.id);
-    const list = [order, ...rest]
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, MAX);
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {}
+  const rest = loadOrders().filter((o) => o.id !== order.id);
+  const list = [order, ...rest]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, MAX);
+  writeLocal(KEY, JSON.stringify(list));
 }
 
 export function forgetOrder(id: string) {
-  try {
-    localStorage.setItem(
-      KEY,
-      JSON.stringify(loadOrders().filter((o) => o.id !== id)),
-    );
-  } catch {}
+  writeLocal(KEY, JSON.stringify(loadOrders().filter((o) => o.id !== id)));
 }

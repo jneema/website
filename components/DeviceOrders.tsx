@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   IoChevronForward,
   IoCloseOutline,
@@ -10,21 +10,23 @@ import {
 } from "react-icons/io5";
 import { PageHeader } from "@/components/PageHeader";
 import { formatPrice } from "@/lib/data";
-import { forgetOrder, loadOrders, type SavedOrder } from "@/lib/my-orders";
+import { forgetOrder, useSavedOrders } from "@/lib/my-orders";
 import { statusBadge, statusLabel, type OrderStatus } from "@/lib/order-status";
 import { badge } from "@/lib/badge";
 
 // Orders remembered in this browser, for shoppers without an account.
 export function DeviceOrders() {
-  const [orders, setOrders] = useState<SavedOrder[]>();
+  const orders = useSavedOrders();
   const [status, setStatus] = useState<Record<string, OrderStatus | "missing">>(
     {},
   );
+  const asked = useRef(new Set<string>());
 
+  // Look up each order's current status once.
   useEffect(() => {
-    const list = loadOrders();
-    setOrders(list);
-    list.forEach(async (o) => {
+    orders?.forEach(async (o) => {
+      if (asked.current.has(o.id)) return;
+      asked.current.add(o.id);
       const res = await fetch(`/api/orders/${o.id}?k=${o.key}`, {
         cache: "no-store",
       }).catch(() => null);
@@ -35,12 +37,9 @@ export function DeviceOrders() {
           : undefined;
       if (s) setStatus((prev) => ({ ...prev, [o.id]: s }));
     });
-  }, []);
+  }, [orders]);
 
-  const remove = (id: string) => {
-    forgetOrder(id);
-    setOrders((list) => list?.filter((o) => o.id !== id));
-  };
+  const remove = (id: string) => forgetOrder(id);
 
   const visible = orders?.filter((o) => status[o.id] !== "missing");
 

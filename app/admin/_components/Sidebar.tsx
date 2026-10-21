@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   IoBagCheckOutline,
   IoCardOutline,
@@ -50,12 +50,12 @@ export function Sidebar({
   refunds: number;
 }) {
   const path = usePathname();
-  const [open, setOpen] = useState(false);
+  // The page the drawer was opened on: navigating anywhere closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === path;
+  const setOpen = (o: boolean) => setOpenOn(o ? path : null);
   const drawer = useRef<HTMLDivElement>(null);
   useOverlay(open, drawer, () => setOpen(false));
-
-  // Close the drawer once a link has navigated.
-  useEffect(() => setOpen(false), [path]);
 
   const active = (href: string) =>
     href === "/admin" ? path === href : path.startsWith(href);

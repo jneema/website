@@ -46,12 +46,17 @@ function Bar() {
   }, []);
 
   // URL changed → complete, then fade out.
+  const url = `${pathname}?${search}`;
+  const [lastUrl, setLastUrl] = useState(url);
+  if (url !== lastUrl) {
+    setLastUrl(url);
+    setProgress((p) => (p === null ? null : 100));
+  }
   useEffect(() => {
     stop();
-    setProgress((p) => (p === null ? null : 100));
     const hide = setTimeout(() => setProgress(null), 400);
     return () => clearTimeout(hide);
-  }, [pathname, search]);
+  }, [url]);
 
   return (
     <div

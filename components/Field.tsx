@@ -39,8 +39,12 @@ export function Field({
   const [local, setLocal] = useState<string>();
   const [filled, setFilled] = useState(false);
   const [serverError, setServerError] = useState(error);
-
-  useEffect(() => setServerError(error), [error]);
+  // A new error from the server replaces whatever the user cleared by typing.
+  const [lastError, setLastError] = useState(error);
+  if (error !== lastError) {
+    setLastError(error);
+    setServerError(error);
+  }
 
   const check = (value: string) => {
     const msg =

@@ -44,6 +44,17 @@ export function CheckoutForm({ defaults }: { defaults: CheckoutDefaults }) {
     discount: number;
     label: string;
   }>();
+  // A coupon refused on submit (e.g. it just ran out) is dropped so the total is
+  // right, and the coupon box starts over showing why.
+  const [seenState, setSeenState] = useState(state);
+  const [couponBox, setCouponBox] = useState(0);
+  if (state !== seenState) {
+    setSeenState(state);
+    if (state.fields?.coupon) {
+      setCoupon(undefined);
+      setCouponBox((n) => n + 1);
+    }
+  }
   // The coupon's discount shown here is a preview; the server re-checks it on submit.
   const discount = coupon ? Math.min(coupon.discount, subtotal) : 0;
   const total = subtotal - discount + (delivery ?? 0);
@@ -237,6 +248,7 @@ export function CheckoutForm({ defaults }: { defaults: CheckoutDefaults }) {
             ))}
           </ul>
           <CouponBox
+            key={couponBox}
             subtotal={subtotal}
             applied={coupon}
             onChange={setCoupon}
@@ -297,15 +309,6 @@ function CouponBox({
   const [code, setCode] = useState("");
   const [message, setMessage] = useState(error);
   const [checking, start] = useTransition();
-
-  useEffect(() => {
-    // A coupon rejected on submit (e.g. it just ran out) is dropped so the total is right.
-    if (error) {
-      setMessage(error);
-      setOpen(true);
-      onChange(undefined);
-    }
-  }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const apply = () =>
     start(async () => {

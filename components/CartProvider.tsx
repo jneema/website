@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useMemo } from "react";
+import { readLocal, useLocal, writeLocal } from "@/lib/local-store";
 
 export type CartItem = { slug: string; variant?: string; qty: number };
 
@@ -20,36 +21,23 @@ const CartContext = createContext<Cart | null>(null);
 const KEY = "cart";
 const ZONE_KEY = "delivery-zone";
 
+function parseItems(raw: string | null | undefined): CartItem[] {
+  try {
+    const list = JSON.parse(raw ?? "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+// The cart lives in localStorage, so it survives reloads and stays in step across tabs.
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([]);
-  const [zoneId, setZoneId] = useState<string>();
-  // Latest items for callbacks that finish later (e.g. merge after a fetch).
-  const latest = useRef(items);
-  useEffect(() => {
-    latest.current = items;
-  }, [items]);
+  const raw = useLocal(KEY);
+  const items = useMemo(() => parseItems(raw), [raw]);
+  const zoneId = useLocal(ZONE_KEY) ?? undefined;
 
-  useEffect(() => {
-    try {
-      setItems(JSON.parse(localStorage.getItem(KEY) ?? "[]"));
-      setZoneId(localStorage.getItem(ZONE_KEY) ?? undefined);
-    } catch {}
-  }, []);
-
-  const setZone = (id: string) => {
-    setZoneId(id);
-    try {
-      localStorage.setItem(ZONE_KEY, id);
-    } catch {}
-  };
-
-  const save = (next: CartItem[]) => {
-    latest.current = next;
-    setItems(next);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {}
-  };
+  const setZone = (id: string) => writeLocal(ZONE_KEY, id);
+  const save = (next: CartItem[]) => writeLocal(KEY, JSON.stringify(next));
 
   const same = (i: CartItem, slug: string, variant?: string) =>
     i.slug === slug && i.variant === variant;
@@ -68,7 +56,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const merge: Cart["merge"] = (add) => {
-    const next = latest.current.map((i) => ({ ...i }));
+    // Read storage directly: this runs after a fetch, when `items` may be stale.
+    const next = parseItems(readLocal(KEY));
     for (const a of add) {
       const existing = next.find((i) => same(i, a.slug, a.variant));
       if (existing) existing.qty = Math.max(existing.qty, a.qty);

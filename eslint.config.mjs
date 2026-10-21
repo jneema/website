@@ -12,10 +12,6 @@ const config = [
         "warn",
         { ignoreRestSiblings: true, argsIgnorePattern: "^_" },
       ],
-      // React Compiler hints. The flagged spots sync from localStorage, the URL or server responses
-      // after hydration, which is what effects are for, so keep these as warnings.
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/refs": "warn",
     },
   },
 ];

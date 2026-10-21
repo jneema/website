@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, useTransition } from "react";
 import type { IconType } from "react-icons";
 import {
   IoBicycleOutline,
@@ -27,8 +27,8 @@ export function useOverlay(
   panel: React.RefObject<HTMLElement | null>,
   onClose: () => void,
 ) {
-  const close = useRef(onClose);
-  close.current = onClose;
+  // Always calls the latest onClose without re-running the effect.
+  const close = useEffectEvent(onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -48,7 +48,7 @@ export function useOverlay(
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        close.current();
+        close();
       }
       if (e.key !== "Tab") return;
       const list = items();

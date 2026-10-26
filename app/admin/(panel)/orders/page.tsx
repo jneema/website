@@ -48,6 +48,15 @@ const nextStep: Partial<
   dispatched: { status: "delivered", label: "Delivered" },
 };
 
+// Why Dispatch is greyed out for orders with no next step.
+const noDispatch: Partial<Record<OrderStatus, string>> = {
+  pending_payment: "Can't dispatch until the customer pays.",
+  failed: "Payment failed, so there's nothing to dispatch.",
+  delivered: "Already delivered.",
+  cancelled: "This order was cancelled.",
+  expired: "Never paid, so the order expired.",
+};
+
 const periods = [
   { value: "1", label: "Last 24 hours" },
   { value: "7", label: "Last 7 days" },
@@ -276,7 +285,29 @@ export default async function OrdersPage({ searchParams }: Props) {
                               {next.label}
                             </ConfirmAction>
                           ) : (
-                            <span className="min-w-24" aria-hidden />
+                            // Disabled buttons get no hover events, so the
+                            // wrapper carries the tooltip and the cursor.
+                            <span
+                              tabIndex={0}
+                              aria-describedby={`why-${o.id}`}
+                              className="group relative cursor-not-allowed rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              <button
+                                type="button"
+                                disabled
+                                tabIndex={-1}
+                                className={`${buttonClass.secondary} pointer-events-none min-w-24 px-3 py-1.5 text-xs`}
+                              >
+                                Dispatch
+                              </button>
+                              <span
+                                id={`why-${o.id}`}
+                                role="tooltip"
+                                className="pointer-events-none absolute right-0 bottom-full z-10 mb-1.5 w-max max-w-56 rounded-md bg-neutral-900 px-2.5 py-1.5 text-xs text-white opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-visible:opacity-100"
+                              >
+                                {noDispatch[o.status]}
+                              </span>
+                            </span>
                           )}
                           <Link
                             href={`/admin/orders/${o.id}`}

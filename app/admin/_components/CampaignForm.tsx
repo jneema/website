@@ -46,7 +46,12 @@ function CampaignFields({
   };
 
   return (
-    <form ref={form} action={action} className="flex flex-col gap-4">
+    <form
+      ref={form}
+      action={action}
+      noValidate // the server checks every field and returns inline errors
+      className="flex flex-col gap-4"
+    >
       <input ref={mode} type="hidden" name="mode" defaultValue="test" />
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         Subject

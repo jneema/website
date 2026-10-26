@@ -75,6 +75,7 @@ function AddCategoryFields({
   return (
     <form
       action={action}
+      noValidate // the server checks the name and returns an inline error
       className="grid gap-3 sm:grid-cols-[1fr_200px_auto] sm:items-end"
     >
       <label className="flex flex-col gap-1.5 text-sm font-medium">

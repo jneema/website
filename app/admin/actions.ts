@@ -336,11 +336,13 @@ export async function addCoupon(
     ]),
   );
   const code = normalizeCode(v("code"));
-  if (!/^[A-Z0-9_-]{3,30}$/.test(code))
+  if (!code) fields.code = "Enter a code, e.g. KARIBU10.";
+  else if (!/^[A-Z0-9_-]{3,30}$/.test(code))
     fields.code = "Use 3–30 letters or numbers, e.g. KARIBU10.";
   const kind = v("kind") === "fixed" ? "fixed" : "percent";
   const value = Number(v("value"));
-  if (!Number.isInteger(value) || value < 1)
+  if (!v("value")) fields.value = "Enter the discount amount.";
+  else if (!Number.isInteger(value) || value < 1)
     fields.value = "Enter a whole number.";
   else if (kind === "percent" && value > 90)
     fields.value = "Keep percentage discounts at 90% or less.";

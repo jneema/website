@@ -29,6 +29,11 @@ function Bar() {
         return;
       const a = (e.target as Element).closest?.("a");
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      // A button inside a link (e.g. the heart on a product card) doesn't navigate.
+      const control = (e.target as Element).closest(
+        "button, input, select, textarea, label",
+      );
+      if (control && a.contains(control)) return;
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin) return;
       if (url.pathname === location.pathname && url.search === location.search)

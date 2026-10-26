@@ -59,7 +59,7 @@ export default async function AccountPage() {
       </section>
 
       <Link
-        href="/account/wishlist"
+        href="/saved"
         className="group flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-4 transition hover:border-neutral-300 hover:shadow-md sm:p-5"
       >
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">

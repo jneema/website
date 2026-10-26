@@ -54,7 +54,7 @@ export async function Header() {
               <span className="hidden lg:inline">Orders</span>
             </Link>
             <Link
-              href="/account/wishlist"
+              href="/saved"
               aria-label="Saved items"
               className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 sm:flex"
             >

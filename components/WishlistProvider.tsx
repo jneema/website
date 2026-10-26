@@ -1,13 +1,11 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useState, useTransition } from "react";
 import { IoHeart, IoHeartOutline } from "react-icons/io5";
 import { toggleWishlist } from "@/app/(shop)/account/actions";
 
-// Saved products for the signed-in customer, so every heart on the page agrees.
+// Saved products (account or guest cookie), so every heart on the page agrees.
 type Wishlist = {
-  signedIn: boolean;
   saved: Set<string>;
   toggle: (slug: string) => void;
 };
@@ -15,39 +13,35 @@ type Wishlist = {
 const WishlistContext = createContext<Wishlist | null>(null);
 
 export function WishlistProvider({
-  signedIn,
   initial,
   children,
 }: {
-  signedIn: boolean;
   initial: string[];
   children: React.ReactNode;
 }) {
   const [saved, setSaved] = useState(() => new Set(initial));
   const [, start] = useTransition();
-  const router = useRouter();
-  const path = usePathname();
+  // A new list from the server (e.g. guest saves merged on sign-in) replaces ours.
+  const [lastInitial, setLastInitial] = useState(initial);
+  if (initial.join() !== lastInitial.join()) {
+    setLastInitial(initial);
+    setSaved(new Set(initial));
+  }
 
   const toggle = (slug: string) => {
-    if (!signedIn)
-      return router.push(`/account/login?next=${encodeURIComponent(path)}`);
     const on = !saved.has(slug);
-    // Update at once; put it back if the server says we're signed out after all.
+    // Update at once; the server catches up in the background.
     setSaved((s) => {
       const next = new Set(s);
       if (on) next.add(slug);
       else next.delete(slug);
       return next;
     });
-    start(async () => {
-      const r = await toggleWishlist(slug, on);
-      if (!r.signedIn)
-        router.push(`/account/login?next=${encodeURIComponent(path)}`);
-    });
+    start(() => toggleWishlist(slug, on));
   };
 
   return (
-    <WishlistContext.Provider value={{ signedIn, saved, toggle }}>
+    <WishlistContext.Provider value={{ saved, toggle }}>
       {children}
     </WishlistContext.Provider>
   );
@@ -85,8 +79,11 @@ export function WishlistButton({
       <Icon className={large ? "h-5 w-5" : "h-[18px] w-[18px]"} aria-hidden />
       {/* Just the heart on phones, so it fits beside the cart button. */}
       {large && (
-        <span className="max-sm:sr-only">{on ? "Saved" : "Save for later"}</span>
+        <span className="max-sm:sr-only">
+          {on ? "Saved" : "Save for later"}
+        </span>
       )}
     </button>
   );
 }
+

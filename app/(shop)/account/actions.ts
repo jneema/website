@@ -17,7 +17,7 @@ import { hasBought } from "@/lib/orders";
 import { clientIp, rateLimits, waitText } from "@/lib/rate-limit";
 import { saveReview } from "@/lib/reviews";
 import { normalizePhone, rules } from "@/lib/validation";
-import { setSaved } from "@/lib/wishlist";
+import { moveGuestSaved, setGuestSaved, setSaved } from "@/lib/wishlist";
 
 // ---- Sign in ----
 
@@ -92,6 +92,7 @@ export async function checkLoginCode(
 
   const result = await verifyLoginCode(email, code);
   if (!result.ok) return { ...state, error: result.error };
+  await moveGuestSaved(result.customer.id);
   redirect(next);
 }
 
@@ -155,17 +156,13 @@ export async function subscribeNewsletter(
 
 // ---- Wishlist ----
 
-/** Returns false when signed out, so the button can send the shopper to sign in. */
-export async function toggleWishlist(
-  slug: string,
-  saved: boolean,
-): Promise<{ signedIn: boolean }> {
+/** Saves to the account when signed in, otherwise to a guest cookie. */
+export async function toggleWishlist(slug: string, saved: boolean) {
+  if (saved && !(await getProduct(slug))) return;
   const customer = await getCustomer();
-  if (!customer) return { signedIn: false };
-  if (saved && !(await getProduct(slug))) return { signedIn: true };
-  await setSaved(customer.id, slug, saved);
-  revalidatePath("/account/wishlist");
-  return { signedIn: true };
+  if (customer) await setSaved(customer.id, slug, saved);
+  else await setGuestSaved(slug, saved);
+  revalidatePath("/saved");
 }
 
 // ---- Reviews ----

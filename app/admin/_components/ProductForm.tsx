@@ -277,7 +277,7 @@ export function ProductForm({
               type="checkbox"
               name="active"
               defaultChecked={product?.active ?? true}
-              className="mt-0.5 h-4 w-4 accent-neutral-900"
+              className="mt-0.5 h-4 w-4 accent-accent"
             />
             <span>
               <span className="font-medium">Show in store</span>
@@ -394,7 +394,7 @@ export function ProductForm({
                   type="checkbox"
                   name={`tag:${t.key}`}
                   defaultChecked={product?.tags?.includes(t.key)}
-                  className="h-4 w-4 accent-neutral-900"
+                  className="h-4 w-4 accent-accent"
                 />
                 {t.label}
               </label>

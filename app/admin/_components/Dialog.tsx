@@ -131,7 +131,7 @@ const tones = {
   },
   neutral: {
     icon: "bg-neutral-100 text-neutral-700",
-    button: "bg-neutral-900 hover:bg-neutral-700",
+    button: "bg-accent hover:brightness-110",
   },
 };
 

@@ -68,7 +68,7 @@ export default async function UnsubscribePage({
 
 function UnsubscribeButton() {
   return (
-    <button className="rounded-xl bg-neutral-900 px-6 py-3 font-semibold text-white hover:bg-neutral-700">
+    <button className="rounded-xl bg-accent px-6 py-3 font-semibold text-white hover:brightness-110">
       Unsubscribe
     </button>
   );

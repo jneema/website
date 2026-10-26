@@ -5,7 +5,7 @@ import { IoMailOutline } from "react-icons/io5";
 import { checkLoginCode, requestLoginCode, type LoginState } from "../actions";
 
 const inputClass =
-  "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10 aria-invalid:border-red-400";
+  "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10 aria-invalid:border-red-400 aria-invalid:focus:border-red-500 aria-invalid:focus:ring-red-100";
 const buttonClass =
   "w-full rounded-xl bg-accent py-3 font-semibold text-white transition hover:brightness-110 disabled:opacity-60";
 

@@ -291,7 +291,7 @@ export default async function ProductsPage({ searchParams }: Props) {
                           aria-describedby={
                             p.stock <= LOW ? `stock-${p.slug}` : undefined
                           }
-                          className="w-20 rounded-lg border border-neutral-300 px-2 py-1.5 text-sm tabular-nums outline-none focus:border-neutral-900"
+                          className="w-20 rounded-lg border border-neutral-300 px-2 py-1.5 text-sm tabular-nums outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10"
                         />
                         <button className="rounded-lg px-2 py-1.5 text-xs font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900">
                           Save

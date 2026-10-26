@@ -23,8 +23,8 @@ export function SortBar({
           href={o.key ? `${basePath}?sort=${o.key}` : basePath}
           className={`shrink-0 rounded-full border px-4 py-1.5 transition ${
             (current ?? "") === o.key
-              ? "border-neutral-900 bg-neutral-900 text-white"
-              : "border-neutral-300 bg-white hover:border-neutral-900"
+              ? "border-accent bg-accent text-white"
+              : "border-neutral-300 bg-white hover:border-accent hover:text-accent"
           }`}
         >
           {o.label}

@@ -122,7 +122,7 @@ export function ActiveFilters({
         <Link
           key={i.label}
           href={i.clear}
-          className="flex items-center gap-1 rounded-full border border-neutral-300 bg-white py-1 pl-3 pr-2 hover:border-neutral-900"
+          className="flex items-center gap-1 rounded-full border border-neutral-300 bg-white py-1 pl-3 pr-2 transition hover:border-accent hover:text-accent"
         >
           {i.label}
           <IoClose

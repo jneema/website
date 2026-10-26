@@ -94,7 +94,7 @@ export function ReviewForm({
       )}
       <button
         disabled={pending || !rating}
-        className="rounded-xl bg-neutral-900 py-2.5 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-50"
+        className="rounded-xl bg-accent py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50"
       >
         {pending ? "Posting…" : existing ? "Update review" : "Post review"}
       </button>

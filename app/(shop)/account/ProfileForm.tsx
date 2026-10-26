@@ -64,7 +64,7 @@ export function ProfileForm({
       <div className="flex items-center gap-3">
         <button
           disabled={pending}
-          className="rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-60"
+          className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-60"
         >
           {pending ? "Saving…" : "Save"}
         </button>

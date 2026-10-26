@@ -379,13 +379,13 @@ function CouponBox({
           maxLength={30}
           aria-invalid={!!message}
           aria-describedby="coupon-msg"
-          className="w-full min-w-0 rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm uppercase outline-none focus:border-accent focus:ring-4 focus:ring-accent/10 aria-invalid:border-red-400"
+          className="w-full min-w-0 rounded-lg border border-neutral-300 px-3 py-2 font-mono text-sm uppercase outline-none focus:border-accent focus:ring-4 focus:ring-accent/10 aria-invalid:border-red-400 aria-invalid:focus:border-red-500 aria-invalid:focus:ring-red-100"
         />
         <button
           type="button"
           onClick={apply}
           disabled={checking || !code.trim()}
-          className="rounded-lg border border-neutral-300 px-4 text-sm font-semibold hover:border-neutral-900 disabled:opacity-50"
+          className="rounded-lg border border-accent px-4 text-sm font-semibold text-accent transition hover:bg-accent hover:text-white disabled:pointer-events-none disabled:opacity-50"
         >
           {checking ? "…" : "Apply"}
         </button>

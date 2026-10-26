@@ -3,20 +3,26 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  IoBagCheckOutline,
   IoCartOutline,
   IoGridOutline,
   IoHomeOutline,
   IoPersonOutline,
-  IoPricetagOutline,
 } from "react-icons/io5";
 import { useCart } from "./CartProvider";
 
+// Deals live in the category bar (Sale), so the tab bar has room for orders.
 const links = [
   { href: "/", label: "Home", icon: IoHomeOutline },
   { href: "/category/all", label: "Shop", icon: IoGridOutline },
-  { href: "/category/sale", label: "Deals", icon: IoPricetagOutline },
+  {
+    href: "/orders",
+    label: "Orders",
+    icon: IoBagCheckOutline,
+    also: ["/order", "/track"],
+  },
   { href: "/account", label: "Account", icon: IoPersonOutline },
-  { href: "/cart", label: "Cart", icon: IoCartOutline },
+  { href: "/cart", label: "Cart", icon: IoCartOutline, also: ["/checkout"] },
 ];
 
 // Bottom tab bar shown on phones only.
@@ -30,13 +36,18 @@ export function MobileNav() {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <ul className="grid grid-cols-5">
-        {links.map(({ href, label, icon: Icon }) => {
+        {links.map(({ href, label, icon: Icon, also = [] }) => {
           const active =
-            href === "/" ? pathname === "/" : pathname.startsWith(href);
+            href === "/"
+              ? pathname === "/"
+              : [href, ...also].some(
+                  (p) => pathname === p || pathname.startsWith(`${p}/`),
+                );
           return (
             <li key={href}>
               <Link
                 href={href}
+                aria-current={active ? "page" : undefined}
                 className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${active ? "text-accent" : "text-neutral-500"}`}
               >
                 <Icon className="h-6 w-6" aria-hidden />

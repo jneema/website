@@ -1,9 +1,7 @@
-import Link from "next/link";
 import {
   IoBagCheckOutline,
   IoCallOutline,
   IoCarOutline,
-  IoHeartOutline,
   IoPersonCircleOutline,
   IoPersonOutline,
   IoPricetagOutline,
@@ -11,7 +9,9 @@ import {
 import { CartLink } from "./CartLink";
 import { CategoryIcon } from "./CategoryIcon";
 import { Logo } from "./Logo";
+import { NavLink } from "./NavLink";
 import { SearchBox } from "./SearchBox";
+import { SavedLink } from "./WishlistProvider";
 import { getCategories } from "@/lib/categories";
 import { getCustomer } from "@/lib/customers";
 import { formatPrice, store } from "@/lib/data";
@@ -45,26 +45,20 @@ export async function Header() {
           <Logo />
           <SearchBox className="hidden flex-1 md:block md:max-w-xl" />
           <div className="ml-auto flex items-center gap-1">
-            <Link
+            <NavLink
               href="/orders"
+              also={["/order", "/track"]}
               aria-label="My orders"
-              className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 md:flex"
+              className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 aria-[current=page]:bg-accent/10 aria-[current=page]:text-accent md:flex"
             >
               <IoBagCheckOutline className="h-6 w-6" aria-hidden />
               <span className="hidden lg:inline">Orders</span>
-            </Link>
-            <Link
-              href="/saved"
-              aria-label="Saved items"
-              className="hidden items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 sm:flex"
-            >
-              <IoHeartOutline className="h-6 w-6" aria-hidden />
-              <span className="hidden lg:inline">Saved</span>
-            </Link>
-            <Link
+            </NavLink>
+            <SavedLink />
+            <NavLink
               href="/account"
               aria-label={customer ? "My account" : "Sign in"}
-              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100"
+              className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 aria-[current=page]:bg-accent/10 aria-[current=page]:text-accent"
             >
               {customer ? (
                 <IoPersonCircleOutline
@@ -79,7 +73,7 @@ export async function Header() {
                   ? (customer.name?.split(" ")[0] ?? "Account")
                   : "Sign in"}
               </span>
-            </Link>
+            </NavLink>
             <CartLink />
           </div>
         </div>
@@ -90,27 +84,27 @@ export async function Header() {
 
       <nav aria-label="Categories" className="border-b border-neutral-200">
         <div className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2 text-sm whitespace-nowrap sm:px-4">
-          <Link
+          <NavLink
             href="/category/sale"
-            className="flex items-center gap-1.5 px-3 py-3 font-semibold text-accent"
+            className="flex items-center gap-1.5 px-3 py-3 font-semibold text-accent aria-[current=page]:shadow-[inset_0_-2px_0_currentColor]"
           >
             <IoPricetagOutline className="h-4 w-4" aria-hidden /> Sale
-          </Link>
+          </NavLink>
           {categories.map((c) => (
-            <Link
+            <NavLink
               key={c.slug}
               href={`/category/${c.slug}`}
-              className="flex items-center gap-1.5 px-3 py-3 text-neutral-700 transition hover:text-accent"
+              className="flex items-center gap-1.5 px-3 py-3 text-neutral-700 transition hover:text-accent aria-[current=page]:text-accent aria-[current=page]:shadow-[inset_0_-2px_0_currentColor]"
             >
               <CategoryIcon icon={c.icon} className="h-4 w-4" /> {c.name}
-            </Link>
+            </NavLink>
           ))}
-          <Link
+          <NavLink
             href="/category/all"
-            className="px-3 py-3 font-medium text-neutral-700 hover:text-accent"
+            className="px-3 py-3 font-medium text-neutral-700 hover:text-accent aria-[current=page]:text-accent aria-[current=page]:shadow-[inset_0_-2px_0_currentColor]"
           >
             All products
-          </Link>
+          </NavLink>
         </div>
       </nav>
     </header>

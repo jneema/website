@@ -1,16 +1,17 @@
 "use client";
 
-import Link from "next/link";
 import { IoCartOutline } from "react-icons/io5";
 import { useCart } from "./CartProvider";
+import { NavLink } from "./NavLink";
 
 export function CartLink() {
   const { count } = useCart();
   return (
-    <Link
+    <NavLink
       href="/cart"
+      also={["/checkout"]}
       aria-label={`Cart, ${count} items`}
-      className="relative flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100"
+      className="relative flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 aria-[current=page]:bg-accent/10 aria-[current=page]:text-accent"
     >
       <IoCartOutline className="h-6 w-6" aria-hidden />
       <span className="hidden sm:inline">Cart</span>
@@ -19,6 +20,6 @@ export function CartLink() {
           {count}
         </span>
       )}
-    </Link>
+    </NavLink>
   );
 }

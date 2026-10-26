@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useTransition } from "react";
 import { IoHeart, IoHeartOutline } from "react-icons/io5";
 import { toggleWishlist } from "@/app/(shop)/account/actions";
+import { NavLink } from "./NavLink";
 
 // Saved products (account or guest cookie), so every heart on the page agrees.
 type Wishlist = {
@@ -87,3 +88,22 @@ export function WishlistButton({
   );
 }
 
+/** Header link to saved items, with a live count like the cart's. */
+export function SavedLink() {
+  const count = useContext(WishlistContext)?.saved.size ?? 0;
+  return (
+    <NavLink
+      href="/saved"
+      aria-label={`Saved items, ${count}`}
+      className="relative flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition hover:bg-neutral-100 aria-[current=page]:bg-accent/10 aria-[current=page]:text-accent"
+    >
+      <IoHeartOutline className="h-6 w-6" aria-hidden />
+      <span className="hidden lg:inline">Saved</span>
+      {count > 0 && (
+        <span className="absolute left-6 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-semibold text-white ring-2 ring-white">
+          {count}
+        </span>
+      )}
+    </NavLink>
+  );
+}

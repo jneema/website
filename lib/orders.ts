@@ -348,33 +348,6 @@ export async function markPaid(
   return paid;
 }
 
-/** A payment that landed with the wrong amount: recorded and flagged, the order isn't paid. */
-export async function markUnderpaid(
-  checkoutRequestId: string,
-  receipt: string | null,
-  amount: number,
-  expected: number,
-) {
-  await query(
-    `update payments set status = 'failed', receipt = $2, paid_amount = $3, reason = $4, updated_at = now() where checkout_request_id = $1`,
-    [
-      checkoutRequestId,
-      receipt,
-      amount,
-      `Paid ${amount}, expected ${expected}`,
-    ],
-  );
-  await flagRefund(
-    query,
-    checkoutRequestId,
-    `Paid KES ${amount} instead of KES ${expected}.`,
-  );
-  await markFailed(
-    checkoutRequestId,
-    "Payment amount didn't match. Please contact us.",
-  );
-}
-
 export async function markFailed(checkoutRequestId: string, reason: string) {
   await query(
     `update payments set status = 'failed', reason = coalesce(reason, $2), updated_at = now() where checkout_request_id = $1 and status = 'pending'`,

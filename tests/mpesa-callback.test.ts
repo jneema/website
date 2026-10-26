@@ -7,7 +7,6 @@ const orders = vi.hoisted(() => ({
   getByCheckoutId: vi.fn(),
   markPaid: vi.fn(),
   markFailed: vi.fn(),
-  markUnderpaid: vi.fn(),
 }));
 vi.mock("@/lib/mpesa", async (actual) => ({
   ...(await actual<typeof import("@/lib/mpesa")>()),
@@ -78,16 +77,62 @@ describe("M-Pesa callback", () => {
     expect(orders.markFailed).not.toHaveBeenCalled();
   });
 
-  it("still catches a confirmed payment that's short", async () => {
+  it("ignores a success with the wrong amount or no metadata", async () => {
     mpesa.stkQuery.mockResolvedValue({ state: "paid" });
     orders.getByCheckoutId.mockResolvedValue({ id: "SC1", total: 1500 });
     await call(success);
+    const { CallbackMetadata: _, ...bare } = success.Body.stkCallback;
+    orders.getByCheckoutId.mockResolvedValue({ id: "SC1", total: 1000 });
+    await call({ Body: { stkCallback: bare } });
     expect(orders.markPaid).not.toHaveBeenCalled();
-    expect(orders.markUnderpaid).toHaveBeenCalledWith(
-      "ws_1",
-      "RCP1",
-      1000,
-      1500,
-    );
+    expect(orders.markFailed).not.toHaveBeenCalled();
+  });
+
+  it("settles a resent callback once without asking Safaricom again", async () => {
+    orders.getByCheckoutId.mockResolvedValue({
+      id: "SC1",
+      total: 1000,
+      paid_checkout_id: "ws_1",
+      mpesa_receipt: "RCP1",
+    });
+    await call(success);
+    expect(mpesa.stkQuery).not.toHaveBeenCalled();
+    expect(orders.markPaid).not.toHaveBeenCalled();
+  });
+
+  it("still saves the receipt when a status query got there first", async () => {
+    mpesa.stkQuery.mockResolvedValue({ state: "paid" });
+    orders.getByCheckoutId.mockResolvedValue({
+      id: "SC1",
+      total: 1000,
+      paid_checkout_id: "ws_1",
+      mpesa_receipt: null,
+    });
+    await call(success);
+    expect(orders.markPaid).toHaveBeenCalledWith("ws_1", "RCP1", 1000);
+  });
+
+  it("fails an order only when Safaricom confirms the failure", async () => {
+    const failure = {
+      Body: {
+        stkCallback: {
+          CheckoutRequestID: "ws_1",
+          ResultCode: 1032,
+          ResultDesc: "Request cancelled by user",
+        },
+      },
+    };
+    mpesa.stkQuery.mockResolvedValue({ state: "paid" });
+    await call(failure); // forged: the money landed
+    expect(orders.markFailed).not.toHaveBeenCalled();
+    expect(orders.markPaid).toHaveBeenCalledWith("ws_1", null, undefined);
+
+    mpesa.stkQuery.mockRejectedValue(new Error("network"));
+    await call(failure);
+    expect(orders.markFailed).not.toHaveBeenCalled();
+
+    mpesa.stkQuery.mockResolvedValue({ state: "failed", reason: "Cancelled" });
+    await call(failure);
+    expect(orders.markFailed).toHaveBeenCalledWith("ws_1", "Cancelled");
   });
 });

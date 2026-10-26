@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
-import { reasonFor } from "@/lib/mpesa";
+import { reasonFor, stkQuery } from "@/lib/mpesa";
 import {
   getByCheckoutId,
   markFailed,
@@ -54,6 +54,26 @@ export async function POST(req: NextRequest) {
   }
 
   if (cb.ResultCode === 0) {
+    // Never take the payload's word for a payment: confirm it with Safaricom. If they
+    // can't confirm yet, leave it pending; checkPayment settles it shortly after.
+    const confirmed = await stkQuery(cb.CheckoutRequestID).catch((e) => {
+      console.error("STK query after callback failed", order.id, e);
+      return null;
+    });
+    if (confirmed?.state === "failed") {
+      console.error(
+        "M-Pesa success callback not confirmed by Safaricom",
+        order.id,
+        cb.CheckoutRequestID,
+      );
+      await markFailed(
+        cb.CheckoutRequestID,
+        confirmed.reason ?? "Payment failed.",
+      );
+      return ack();
+    }
+    if (confirmed?.state !== "paid") return ack();
+
     const meta = Object.fromEntries(
       (cb.CallbackMetadata?.Item ?? []).map((i) => [i.Name, i.Value]),
     );

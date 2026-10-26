@@ -128,10 +128,11 @@ export default async function ProductPage({ params }: Props) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          {/* Baseline-aligned, sized like Price's "Save" badge so they line up. */}
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-2">
             <Price product={product} large />
             <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold ${stock.tone}`}
+              className={`rounded px-2 py-0.5 text-sm font-semibold ${stock.tone}`}
             >
               {stock.label}
             </span>

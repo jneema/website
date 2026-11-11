@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     "Kitchen, home, bath, fitness and electronics supplies with fast delivery.",
 };
 
-export const viewport: Viewport = { themeColor: "#2f49d1" };
+export const viewport: Viewport = { themeColor: "#f26b1d" };
 
 export default function RootLayout({
   children,

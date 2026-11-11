@@ -2,7 +2,7 @@
 
 /* Change the brand colour here — every button, badge and link uses it. */
 @theme {
-  --color-accent: #2f49d1;
+  --color-accent: #f26b1d;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
